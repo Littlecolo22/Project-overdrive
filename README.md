@@ -14,7 +14,7 @@ An original, New York-inspired open-world action/driving game foundation.
 - First drivable street car with enter/exit interaction, acceleration, reverse, steering and follow camera.
 - First playable objective: drive the starter car to the green checkpoint to complete the First Drive mission.
 - Reusable proximity interaction framework for doors, seats, cash registers, weapon pickups and character gestures.
-- Storefront interaction test area with an opening door, chair, couch, cash register, fictional rifle pickup and a clerk NPC.
+- Storefront interaction test area with an opening door, chair, couch, cash register, computer workstation, fictional rifle pickup and a clerk NPC.
 - Clerk NPC responds to first greeting, handshake and follow-up conversation interactions; tracks a simple relationship score.
 - Character interaction state includes sitting/standing, cash balance, inventory and equipped-weapon tracking.
 - Keyboard E and mobile ENTER / EXIT control to get in and out of the car.
