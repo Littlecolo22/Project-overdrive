@@ -11,6 +11,8 @@ An original, New York-inspired open-world action/driving game foundation.
 - Additional character options: skin tone, hairstyle and hair color.
 - Local character configuration saved to `user://character.cfg`.
 - Third-person and first-person camera toggle.
+- First drivable street car with enter/exit interaction, acceleration, reverse, steering and follow camera.
+- Keyboard E and mobile ENTER / EXIT control to get in and out of the car.
 - Keyboard movement, sprint and jump for desktop testing.
 - On-screen mobile joystick, camera, jump and sprint controls on Android.
 
