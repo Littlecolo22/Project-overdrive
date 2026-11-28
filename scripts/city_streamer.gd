@@ -4,6 +4,7 @@ class_name OverdriveCityStreamer
 const SUBWAY_STATION_SCRIPT := preload("res://scripts/subway_station.gd")
 const BUILDING_ENTRY_SCRIPT := preload("res://scripts/building_interior.gd")
 const ANIMAL_SCRIPT := preload("res://scripts/animal.gd")
+const STREET_PROP_SCRIPT := preload("res://scripts/procedural_street_props.gd")
 
 @export var chunk_size := 512.0
 @export var world_half_extent := 14000.0
@@ -123,6 +124,7 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	_add_landmarks(chunk, key)
 	_add_subway_entrances(chunk, key)
 	_spawn_chunk_animals(chunk, rng)
+	STREET_PROP_SCRIPT.spawn(chunk, rng, chunk_size)
 	return chunk
 
 func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
