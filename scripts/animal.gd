@@ -130,6 +130,13 @@ func _animate_body() -> void:
 	for index in range(wings.size()):
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
 
+func _play_reaction() -> void:
+	if body_root == null:
+		return
+	var bounce := create_tween()
+	bounce.tween_property(body_root, "scale", Vector3(1.12, 1.12, 1.12), 0.12)
+	bounce.tween_property(body_root, "scale", Vector3.ONE, 0.2)
+
 func _build_model() -> void:
 	body_root = Node3D.new()
 	body_root.name = "AnimalModel"
