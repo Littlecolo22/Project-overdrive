@@ -30,10 +30,20 @@ Project Overdrive's final animal art direction is realistic, natural-proportione
 - Fit: best current dog candidate for the requested realistic pet appearance.
 - Android note: optimize before broad use; do not spawn full-detail copies for every distant NPC dog.
 
-### 3. Birds and wildlife
+### 3. Vinish.Dev realistic birds
 
-- Continue searching for realistic, rigged bird models with flap, glide, land, perch, and takeoff clips. Do not substitute cube or toy birds.
-- Candidate wildlife sources must be reviewed individually for visual realism, rig quality, clip completeness, format, and license before approval.
+- Source: https://vinish.dev/free-3d-models/birds
+- License: CC BY 4.0; credit vinish.dev in the game credits and attribution ledger.
+- Contents: 12 birds including robin, sparrow, crow, pigeon, kingfisher, bald eagle, owl, macaw, flamingo, penguin, mallard, and herring gull.
+- Formats: GLB, glTF, OBJ, STL.
+- Animation clips: Idle, Walk, Peck, Call, Fly, Glide; small songbirds hop rather than walk. Penguin uses Flap, Slide, Swim instead of Peck, Fly, Glide.
+- Reported geometry: approximately 27,000–61,000 triangles per model; about 1.2–2.9 MB each.
+- Fit: realistic feather-by-feather wings that fold against the body, plus separate flight/glide clips. Strong candidate for pigeons and other city birds.
+- Android note: optimize and use LODs; keep distant flocks on cheaper impostors or reduced-detail variants.
+
+### 4. Additional realistic wildlife
+
+- Expand only with models that meet the same realism, rig, animation, format, and license checks. Do not substitute cube or toy animals.
 
 ## Rejected for final animal art direction
 
