@@ -69,8 +69,20 @@ func interact(actor: Node) -> void:
 			_feedback(actor, "Handshake")
 		"computer":
 			powered_on = not powered_on
+			_update_computer_screen()
 			_feedback(actor, "Computer powered on" if powered_on else "Computer shut down")
 
 func _feedback(actor: Node, message: String) -> void:
 	if actor.has_method("show_interaction_message"):
 		actor.show_interaction_message(message)
+
+func _update_computer_screen() -> void:
+	var screen := get_node_or_null("Visual/Screen") as MeshInstance3D
+	if screen == null:
+		return
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#3aa9d6") if powered_on else Color("#101b24")
+	material.emission_enabled = powered_on
+	material.emission = Color("#176b91")
+	material.emission_energy_multiplier = 1.25 if powered_on else 0.0
+	screen.material_override = material
