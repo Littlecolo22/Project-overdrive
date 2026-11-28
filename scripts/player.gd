@@ -62,6 +62,8 @@ func _add_mobile_controls() -> void:
 	get_tree().root.call_deferred("add_child", controls)
 	controls.move_changed.connect(func(value: Vector2): mobile_move = value)
 	controls.look_changed.connect(_on_mobile_look)
+	controls.sensitivity_changed.connect(func(value: float): mobile_look_sensitivity = value)
+	mobile_look_sensitivity = controls.look_sensitivity
 	controls.jump_pressed.connect(func(): mobile_jump_requested = true)
 	controls.camera_pressed.connect(toggle_camera)
 	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
