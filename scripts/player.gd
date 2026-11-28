@@ -246,6 +246,11 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func _process(delta: float) -> void:
+	var desired_distance := 0.08 if first_person else [0.08, 2.6, 5.0, 8.5][camera_mode]
+	if is_in_elevator and not first_person:
+		desired_distance = 0.85
+	if absf(spring_arm.spring_length - desired_distance) > 0.02:
+		spring_arm.spring_length = desired_distance
 	interaction_scan_timer -= delta
 	if interaction_scan_timer > 0.0 or mobile_controls_ref == null:
 		return
