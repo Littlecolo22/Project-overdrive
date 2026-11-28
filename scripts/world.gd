@@ -8,6 +8,7 @@ const TRAFFIC_SIGNAL_SCRIPT := preload("res://scripts/traffic_signal.gd")
 const TRAFFIC_CAR_SCRIPT := preload("res://scripts/traffic_ai.gd")
 const PEDESTRIAN_SCRIPT := preload("res://scripts/pedestrian.gd")
 const CITY_STREAMER_SCRIPT := preload("res://scripts/city_streamer.gd")
+const ASSET_PACK_MENU_SCRIPT := preload("res://scripts/asset_pack_menu.gd")
 
 var player: OverdrivePlayer
 var city_streamer: Node3D
@@ -21,6 +22,7 @@ func _ready() -> void:
 	_spawn_first_mission()
 	_spawn_interaction_demo()
 	_build_character_creator()
+	_build_asset_pack_menu()
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
@@ -447,3 +449,8 @@ func _spawn_store_clerk() -> void:
 	clerk_collision.position.y = 0.9
 	clerk.add_child(clerk_collision)
 	add_child(clerk)
+
+func _build_asset_pack_menu() -> void:
+	var menu := ASSET_PACK_MENU_SCRIPT.new()
+	menu.name = "AssetPackMenu"
+	add_child(menu)
