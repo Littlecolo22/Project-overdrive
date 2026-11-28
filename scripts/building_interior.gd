@@ -48,6 +48,12 @@ func _build_interior() -> void:
 	var trim_material := _mat(Color("#454d55"))
 	var wood_material := _mat(Color("#79563b"))
 	var glass_material := _mat(Color("#6d9bad"))
+	var elevator := Node3D.new()
+	elevator.name = "ElevatorController"
+	elevator.set_script(ELEVATOR_CONTROLLER_SCRIPT)
+	elevator.set("floor_count", building_floors)
+	elevator.position = Vector3(-building_width * 0.5 + 4.0, 0.0, -building_depth * 0.5 + 4.0)
+	interior.add_child(elevator)
 	for floor_index in range(building_floors):
 		var y := float(floor_index) * 4.5
 		_solid_box(interior, Vector3(0, y - 0.18, 0), Vector3(building_width, 0.36, building_depth), floor_material)
@@ -74,9 +80,19 @@ func _build_interior() -> void:
 func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Material) -> void:
 	var x := -building_width * 0.5 + 4.0
 	var z := -building_depth * 0.5 + 4.0
-	_solid_box(interior, Vector3(x, floor_y + 1.5, z), Vector3(3.2, 3.0, 3.2), metal)
-	_visual_box(interior, Vector3(x + 1.66, floor_y + 1.55, z), Vector3(0.08, 2.6, 2.7), glass)
-	_add_trigger("Elevator_Floor_%d" % floor_index, "elevator", building_origin + Vector3(x + 2.5, floor_y + 1.0, z + 2.6), building_origin + Vector3(x + 2.5, 0.0, z + 2.6), floor_index, building_floors)
+	# A call panel is placed at every floor; one shared cabin travels through the shaft.
+	_visual_box(interior, Vector3(x + 2.0, floor_y + 1.55, z + 1.5), Vector3(0.12, 1.0, 0.35), glass)
+	var panel_position := building_origin + Vector3(x + 3.2, floor_y + 1.0, z + 2.7)
+	var trigger := Area3D.new()
+	trigger.name = "ElevatorCall_Floor_%d" % floor_index
+	trigger.set_script(INTERIOR_INTERACTABLE_SCRIPT)
+	trigger.set("action", "elevator")
+	trigger.set("floor_index", floor_index)
+	trigger.set("floor_count", building_floors)
+	trigger.set("elevator_controller_path", NodePath("../ElevatorController"))
+	trigger.position = panel_position - building_origin
+	_add_sphere(trigger, 2.6)
+	interior.add_child(trigger)
 
 func _add_bed(floor_index: int, floor_y: float, wood: Material, fabric: Material) -> void:
 	var center := Vector3(building_width * 0.22, floor_y + 0.45, building_depth * 0.18)
@@ -112,6 +128,7 @@ func _add_trigger(node_name: String, action_name: String, world_position: Vector
 	interior.add_child(trigger)
 
 const INTERIOR_INTERACTABLE_SCRIPT := preload("res://scripts/interior_interactable.gd")
+const ELEVATOR_CONTROLLER_SCRIPT := preload("res://scripts/elevator_controller.gd")
 
 func _add_sphere(area: Area3D, radius: float) -> void:
 	var collision := CollisionShape3D.new()
