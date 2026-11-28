@@ -73,12 +73,18 @@ def main() -> int:
     ).lower()
 
     missing_source_notes = []
+    vinish_root = ROOT / "vinish"
     for path in files:
-        relative = path.relative_to(ROOT)
-        if relative.parts and relative.parts[0] == "vinish":
-            note = path.parent / "SOURCE.txt"
-            if not note.exists():
-                missing_source_notes.append(note.as_posix())
+        try:
+            path.relative_to(vinish_root)
+        except ValueError:
+            continue
+        pack_root = next(
+            (parent for parent in path.parents if (parent / "SOURCE.txt").exists()),
+            None,
+        )
+        if pack_root is None:
+            missing_source_notes.append((path.parent / "SOURCE.txt").as_posix())
 
     report = {
         "asset_root": ROOT.as_posix(),
