@@ -173,9 +173,9 @@ func _build_meeting_area() -> void:
 
 func _spawn_office_workers() -> void:
 	var roster := [
-		{"name": "Maya", "role": "Manager", "position": Vector3(-4.4, 0, 3.0)},
-		{"name": "Jordan", "role": "Designer", "position": Vector3(4.4, 0, 3.0)},
-		{"name": "Alex", "role": "Coordinator", "position": Vector3(0, 0, -3.0)}
+		{"name": "Maya", "role": "Manager", "position": Vector3(-4.4, 0, 3.0), "mode": "seated"},
+		{"name": "Jordan", "role": "Designer", "position": Vector3(4.4, 0, 3.0), "mode": "seated"},
+		{"name": "Alex", "role": "Coordinator", "position": Vector3(0, 0, -3.0), "mode": "roaming"}
 	]
 	for details in roster:
 		var worker := CharacterBody3D.new()
@@ -183,5 +183,6 @@ func _spawn_office_workers() -> void:
 		worker.set_script(OFFICE_WORKER_SCRIPT)
 		worker.set("display_name", details.name)
 		worker.set("role", details.role)
+		worker.set("work_mode", details.mode)
 		worker.position = details.position
 		add_child(worker)
