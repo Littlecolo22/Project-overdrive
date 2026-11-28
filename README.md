@@ -13,6 +13,9 @@ An original, New York-inspired open-world action/driving game foundation.
 - Third-person and first-person camera toggle.
 - First drivable street car with enter/exit interaction, acceleration, reverse, steering and follow camera.
 - First playable objective: drive the starter car to the green checkpoint to complete the First Drive mission.
+- Reusable proximity interaction framework for doors, seats, cash registers, weapon pickups and character gestures.
+- Storefront interaction test area with an opening door, chair, couch, cash register, fictional rifle pickup and handshake point.
+- Character interaction state includes sitting/standing, cash balance, inventory and equipped-weapon tracking.
 - Keyboard E and mobile ENTER / EXIT control to get in and out of the car.
 - Keyboard movement, sprint and jump for desktop testing.
 - On-screen mobile joystick, camera, jump and sprint controls on Android.
@@ -24,7 +27,7 @@ An original, New York-inspired open-world action/driving game foundation.
 4. Android: landscape touch joystick on the left, drag the right side to look, and use CAM / JUMP / SPRINT buttons on the right.
 
 ## Important prototype limitations
-The city is procedural greybox geometry, not final realistic art. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. There is no completed driving, combat, pedestrian, police, mission or multiplayer system yet.
+The city is procedural greybox geometry, not final realistic art. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. The interaction demo is a greybox test: it does not yet include realistic hand/finger animation, a rigged handshake NPC, detailed interiors, full inventory UI, weapon firing/reloading, witness AI, police response, pedestrian AI or multiplayer.
 
 ## Android export
 Install export templates matching your Godot editor version, configure Android SDK/JDK paths, create an Android export preset, then export an APK. A release signing keystore is needed for distribution. This project has not yet been compiled or tested on a physical Android device.
