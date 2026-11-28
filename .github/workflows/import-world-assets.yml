@@ -97,14 +97,24 @@ jobs:
                   if not glbs:
                       raise RuntimeError(f"No GLB files inside {url}")
                   for name in glbs:
+                      relative = pathlib.PurePosixPath(name)
+                      if relative.is_absolute() or ".." in relative.parts:
+                          raise RuntimeError(f"Unsafe archive path in {url}: {name}")
                       data = archive.read(name)
                       if not data.startswith(b"glTF"):
                           raise RuntimeError(f"Invalid GLB in {url}: {name}")
-                      (target / pathlib.PurePosixPath(name).name).write_bytes(data)
+                      destination = target.joinpath(*relative.parts)
+                      destination.parent.mkdir(parents=True, exist_ok=True)
+                      destination.write_bytes(data)
                   for name in names:
-                      base = pathlib.PurePosixPath(name).name.lower()
+                      relative = pathlib.PurePosixPath(name)
+                      base = relative.name.lower()
                       if base in ("credits.txt", "license.txt", "licence.txt", "readme.txt"):
-                          (target / pathlib.PurePosixPath(name).name).write_bytes(archive.read(name))
+                          if relative.is_absolute() or ".." in relative.parts:
+                              raise RuntimeError(f"Unsafe attribution path in {url}: {name}")
+                          destination = target.joinpath(*relative.parts)
+                          destination.parent.mkdir(parents=True, exist_ok=True)
+                          destination.write_bytes(archive.read(name))
               source = url.split("/")[2]
               (target / "SOURCE.txt").write_text(
                   f"Source: https://vinish.dev/free-3d-models/\nDownload archive: {url}\n"
