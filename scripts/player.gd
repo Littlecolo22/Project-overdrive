@@ -29,6 +29,8 @@ var equipped_weapon := ""
 var interaction_label: Label3D
 var mobile_controls_ref: OverdriveMobileControls
 var interaction_scan_timer := 0.0
+var left_arm: Node3D
+var right_arm: Node3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -152,7 +154,59 @@ func _build_character_details(skin: String, hairstyle: String, hair_color: Strin
 		shoe.mesh = shoe_mesh
 		shoe.position = Vector3(side * 0.14, 0.07, -0.045)
 		shoe.material_override = pants_mat
+		shoe.position = Vector3(side * 0.14, 0.07, -0.045)
+		shoe.material_override = pants_mat
 		details_root.add_child(shoe)
+
+	# Simple articulated arm placeholders give interactions visible hand motion.
+	left_arm = _build_arm(-1.0, skin_mat, clothing_material_for_arms())
+	right_arm = _build_arm(1.0, skin_mat, clothing_material_for_arms())
+
+func clothing_material_for_arms() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#397d9d")
+	if outfit_name.begins_with("Business"):
+		material.albedo_color = Color("#202b3b")
+	elif outfit_name.begins_with("Athletic"):
+		material.albedo_color = Color("#b83e35")
+	elif outfit_name.begins_with("Tactical"):
+		material.albedo_color = Color("#424c3a")
+	elif outfit_name.begins_with("Casual"):
+		material.albedo_color = Color("#8a6549")
+	elif outfit_name.begins_with("Nightlife"):
+		material.albedo_color = Color("#4d3c70")
+	return material
+
+func _build_arm(side: float, skin_material: StandardMaterial3D, sleeve_material: StandardMaterial3D) -> Node3D:
+	var arm := Node3D.new()
+	arm.name = "LeftArm" if side < 0.0 else "RightArm"
+	arm.position = Vector3(side * 0.31, 1.28, 0.0)
+	details_root.add_child(arm)
+	var upper := MeshInstance3D.new()
+	var upper_mesh := CapsuleMesh.new()
+	upper_mesh.radius = 0.105
+	upper_mesh.height = 0.55
+	upper.mesh = upper_mesh
+	upper.position.y = -0.22
+	upper.material_override = sleeve_material
+	arm.add_child(upper)
+	var forearm := MeshInstance3D.new()
+	var forearm_mesh := CapsuleMesh.new()
+	forearm_mesh.radius = 0.085
+	forearm_mesh.height = 0.46
+	forearm.mesh = forearm_mesh
+	forearm.position = Vector3(0.0, -0.55, -0.015)
+	forearm.material_override = sleeve_material
+	arm.add_child(forearm)
+	var hand := MeshInstance3D.new()
+	var hand_mesh := SphereMesh.new()
+	hand_mesh.radius = 0.095
+	hand_mesh.height = 0.19
+	hand.mesh = hand_mesh
+	hand.position = Vector3(0.0, -0.82, -0.035)
+	hand.material_override = skin_material
+	arm.add_child(hand)
+	return arm
 
 
 func _find_nearest_interactable() -> Node3D:
@@ -249,6 +303,18 @@ func add_weapon(weapon: String) -> void:
 
 func perform_gesture(gesture: String) -> void:
 	show_interaction_message("Gesture: " + gesture.replace("_", " ").capitalize())
+	if right_arm == null:
+		return
+	right_arm.rotation = Vector3.ZERO
+	var pose := Vector3(1.0, 0.0, -0.12)
+	if gesture == "wave":
+		pose = Vector3(0.85, 0.0, -0.65)
+	elif gesture == "handshake":
+		pose = Vector3(1.2, 0.0, -0.10)
+	var tween := create_tween()
+	tween.tween_property(right_arm, "rotation", pose, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.55)
+	tween.tween_property(right_arm, "rotation", Vector3.ZERO, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 func face_position(target: Vector3) -> void:
 	var direction := target - global_position
