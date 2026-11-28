@@ -23,6 +23,7 @@ var mobile_look_sensitivity := 0.004
 var details_root: Node3D
 var current_vehicle: OverdriveVehicle
 var is_sitting := false
+var is_lying := false
 var cash_balance := 0
 var inventory: Array[String] = []
 var equipped_weapon := ""
@@ -226,7 +227,7 @@ func _find_nearest_interactable() -> Node3D:
 	return nearest
 
 func _try_interact() -> void:
-	if is_sitting:
+	if is_sitting or is_lying:
 		stand_up()
 		return
 	if current_vehicle != null:
@@ -246,8 +247,8 @@ func _process(delta: float) -> void:
 		return
 	interaction_scan_timer = 0.18
 	var caption := "INTERACT"
-	if is_sitting:
-		caption = "STAND"
+	if is_sitting or is_lying:
+		caption = "GET UP"
 	elif current_vehicle != null:
 		caption = "EXIT VEHICLE"
 	else:
@@ -276,6 +277,7 @@ func toggle_camera() -> void:
 	camera.position = Vector3(0, 0.08, 0) if first_person else Vector3.ZERO
 
 func sit_at(world_position: Vector3, facing: float) -> void:
+	is_lying = false
 	is_sitting = true
 	velocity = Vector3.ZERO
 	global_position = world_position
@@ -284,8 +286,19 @@ func sit_at(world_position: Vector3, facing: float) -> void:
 		body_visual.rotation.x = deg_to_rad(-72)
 	show_interaction_message("Press INTERACT to stand")
 
+func lie_on_bed(world_position: Vector3, facing: float) -> void:
+	is_sitting = false
+	is_lying = true
+	velocity = Vector3.ZERO
+	global_position = world_position
+	rotation.y = facing
+	if body_visual:
+		body_visual.rotation = Vector3(deg_to_rad(-90), 0.0, 0.0)
+	show_interaction_message("Resting - press INTERACT to get up")
+
 func stand_up() -> void:
 	is_sitting = false
+	is_lying = false
 	global_position += transform.basis.x * 0.65
 	if body_visual:
 		body_visual.rotation.x = 0.0
@@ -359,7 +372,7 @@ func show_interaction_message(message: String) -> void:
 	interaction_label.text = message
 
 func _physics_process(delta: float) -> void:
-	if is_sitting or (current_vehicle != null and current_vehicle.driver == self):
+	if is_sitting or is_lying or (current_vehicle != null and current_vehicle.driver == self):
 		velocity = Vector3.ZERO
 		return
 	if not is_on_floor():
