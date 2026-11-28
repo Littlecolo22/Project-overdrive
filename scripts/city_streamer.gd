@@ -177,34 +177,92 @@ func _add_chunk_roads(chunk: Node3D) -> void:
 
 func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material, rng: RandomNumberGenerator) -> void:
 	var building := StaticBody3D.new()
-	building.name = "BuildingShell"
+	building.name = "ProceduralBuilding"
 	building.position = location
-	var visual := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	visual.mesh = mesh
-	visual.material_override = material
-	building.add_child(visual)
+	var shell := MeshInstance3D.new()
+	var shell_mesh := BoxMesh.new()
+	shell_mesh.size = dimensions
+	shell.mesh = shell_mesh
+	shell.material_override = material
+	building.add_child(shell)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = dimensions
 	collision.shape = shape
 	building.add_child(collision)
-	# Facade window bands remain lightweight; the full interior is generated only on entry.
-	if dimensions.y > 18.0:
-		var glass := StandardMaterial3D.new()
-		glass.albedo_color = Color("#9bb8c7")
-		glass.metallic = 0.12
-		glass.roughness = 0.3
-		for floor_index in range(1, mini(7, int(dimensions.y / 5.0))):
-			var windows := MeshInstance3D.new()
-			var window_mesh := BoxMesh.new()
-			window_mesh.size = Vector3(dimensions.x * 0.62, 1.25, 0.08)
-			windows.mesh = window_mesh
-			windows.position = Vector3(0.0, -dimensions.y * 0.5 + float(floor_index) * 5.0, -dimensions.z * 0.5 - 0.05)
-			windows.material_override = glass
-			building.add_child(windows)
+
+	# Generated facade details: multi-side window grids, trim, rooftop service units.
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#8eb6c8") if rng.randf() > 0.25 else Color("#273a48")
+	glass.metallic = 0.22
+	glass.roughness = 0.26
+	var lit_glass := StandardMaterial3D.new()
+	lit_glass.albedo_color = Color("#e6bf72")
+	lit_glass.emission_enabled = true
+	lit_glass.emission = Color("#d7a85e")
+	lit_glass.emission_energy_multiplier = 0.12
+	lit_glass.roughness = 0.4
+	var facade_trim := StandardMaterial3D.new()
+	facade_trim.albedo_color = Color("#b3aaa0")
+	var floor_count := mini(18, maxi(2, int(dimensions.y / 4.4)))
+	var front_cols := mini(8, maxi(2, int(dimensions.x / 12.0)))
+	var side_cols := mini(8, maxi(2, int(dimensions.z / 12.0)))
+	var window_width := minf(3.4, dimensions.x / float(front_cols + 1))
+	var window_height := 1.65
+	for floor_index in range(floor_count):
+		var floor_y := -dimensions.y * 0.5 + 3.2 + float(floor_index) * (dimensions.y / float(floor_count))
+		for col in range(front_cols):
+			var x_pos := -dimensions.x * 0.5 + (float(col) + 1.0) * dimensions.x / float(front_cols + 1)
+			for face in [-1.0, 1.0]:
+				var pane := MeshInstance3D.new()
+				var pane_mesh := BoxMesh.new()
+				pane_mesh.size = Vector3(window_width, window_height, 0.12)
+				pane.mesh = pane_mesh
+				pane.position = Vector3(x_pos, floor_y, face * (dimensions.z * 0.5 + 0.06))
+				pane.material_override = lit_glass if rng.randf() < 0.12 else glass
+				building.add_child(pane)
+		for col in range(side_cols):
+			var z_pos := -dimensions.z * 0.5 + (float(col) + 1.0) * dimensions.z / float(side_cols + 1)
+			for face in [-1.0, 1.0]:
+				var side_pane := MeshInstance3D.new()
+				var side_mesh := BoxMesh.new()
+				side_mesh.size = Vector3(0.12, window_height, window_width)
+				side_pane.mesh = side_mesh
+				side_pane.position = Vector3(face * (dimensions.x * 0.5 + 0.06), floor_y, z_pos)
+				side_pane.material_override = lit_glass if rng.randf() < 0.10 else glass
+				building.add_child(side_pane)
+	# Continuous roof cornice and visible mechanical equipment for silhouette variety.
+	var roof_trim := MeshInstance3D.new()
+	var trim_mesh := BoxMesh.new()
+	trim_mesh.size = Vector3(dimensions.x + 1.2, 0.55, dimensions.z + 1.2)
+	roof_trim.mesh = trim_mesh
+	roof_trim.position.y = dimensions.y * 0.5 + 0.25
+	roof_trim.material_override = facade_trim
+	building.add_child(roof_trim)
+	for unit in range(rng.randi_range(1, 3)):
+		var hvac := MeshInstance3D.new()
+		var hvac_mesh := BoxMesh.new()
+		hvac_mesh.size = Vector3(rng.randf_range(3.0, 6.0), 1.8, rng.randf_range(2.5, 5.0))
+		hvac.mesh = hvac_mesh
+		hvac.position = Vector3(rng.randf_range(-dimensions.x * 0.3, dimensions.x * 0.3), dimensions.y * 0.5 + 1.2, rng.randf_range(-dimensions.z * 0.3, dimensions.z * 0.3))
+		var metal := StandardMaterial3D.new()
+		metal.albedo_color = Color("#737a80")
+		metal.metallic = 0.55
+		hvac.material_override = metal
+		building.add_child(hvac)
+	# Shopfront glass and awning/entrance facade at street level.
+	var shop_material := StandardMaterial3D.new()
+	shop_material.albedo_color = Color("#334b58")
+	shop_material.roughness = 0.25
+	var storefront := MeshInstance3D.new()
+	var store_mesh := BoxMesh.new()
+	store_mesh.size = Vector3(dimensions.x * 0.62, 2.7, 0.16)
+	storefront.mesh = store_mesh
+	storefront.position = Vector3(0.0, -dimensions.y * 0.5 + 1.7, -dimensions.z * 0.5 - 0.08)
+	storefront.material_override = shop_material
+	building.add_child(storefront)
 	parent.add_child(building)
+
 	var is_residential := rng.randf() < 0.52
 	var entry := Area3D.new()
 	entry.name = "BuildingEntry"
