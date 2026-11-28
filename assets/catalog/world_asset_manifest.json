@@ -11,17 +11,20 @@
     "generate_lods": true,
     "mobile_texture_target": "1K or lower unless hero asset",
     "mobile_triangles": "Use LODs and distance culling; do not load all assets at once",
-    "no_stylized_cube_animals": true
+    "no_stylized_cube_animals": true,
+    "source_library_path": "asset_source_library/",
+    "android_export_excluded": true,
+    "runtime_import_rule": "Select, optimize, and move only tested assets into runtime folders; source library is excluded from Android exports."
   },
   "import_sets": [
     {
-      "id": "rigged_cats",
+      "id": "realistic_cats",
       "category": "characters.animals.cats",
       "source": "https://vinish.dev/free-3d-models/cats",
       "license": "CC-BY-4.0",
       "format": "GLB",
       "items": 12,
-      "animation_clips": [
+      "animations": [
         "Idle",
         "Walk",
         "Trot",
@@ -29,16 +32,20 @@
         "Sit",
         "Meow"
       ],
-      "workflow": "import-world-assets.yml"
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/cats/cats-part-1.zip",
+        "https://vinish-models.pages.dev/cats/cats-part-2.zip"
+      ]
     },
     {
-      "id": "rigged_dogs",
+      "id": "realistic_dogs",
       "category": "characters.animals.dogs",
       "source": "https://vinish.dev/free-3d-models/dogs",
       "license": "CC-BY-4.0",
       "format": "GLB",
       "items": 12,
-      "animation_clips": [
+      "animations": [
         "Idle",
         "Walk",
         "Trot",
@@ -46,16 +53,20 @@
         "Sit",
         "Bark"
       ],
-      "workflow": "import-world-assets.yml"
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/dogs/dogs-part-1.zip",
+        "https://vinish-models.pages.dev/dogs/dogs-part-2.zip"
+      ]
     },
     {
-      "id": "rigged_birds",
+      "id": "realistic_birds",
       "category": "characters.animals.birds",
       "source": "https://vinish.dev/free-3d-models/birds",
       "license": "CC-BY-4.0",
       "format": "GLB",
       "items": 12,
-      "animation_clips": [
+      "animations": [
         "Idle",
         "Walk",
         "Peck",
@@ -63,7 +74,10 @@
         "Fly",
         "Glide"
       ],
-      "workflow": "import-world-assets.yml"
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/birds/birds.zip"
+      ]
     },
     {
       "id": "realistic_cars",
@@ -71,21 +85,79 @@
       "source": "https://vinish.dev/free-3d-models/realistic-cars",
       "license": "CC-BY-4.0",
       "format": "GLB",
-      "items": 6,
+      "items": 12,
       "parts": [
-        "Wheel",
+        "Body",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
         "Steering_Wheel"
       ],
-      "workflow": "import-world-assets.yml"
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://models.vinish.dev/realistic-cars/realistic-cars-part-1.zip",
+        "https://models.vinish.dev/realistic-cars/realistic-cars-part-2.zip"
+      ],
+      "mobile_note": "Hero models 115k–176k triangles each; create lower-detail traffic LODs before use in crowds."
     },
     {
-      "id": "hand_tools",
-      "category": "props.tools",
-      "source": "https://vinish.dev/free-3d-models/hand-tools",
-      "license": "CC-BY-4.0",
+      "id": "city_modular_environment",
+      "category": "environments.city",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
       "format": "GLB",
-      "items": 14,
-      "workflow": "import-world-assets.yml"
+      "collections": [
+        "city-kit-commercial",
+        "city-kit-suburban",
+        "city-kit-industrial",
+        "city-kit-roads",
+        "modular-buildings",
+        "nature-kit"
+      ],
+      "status": "workflow_ready"
+    },
+    {
+      "id": "vehicle_expansion",
+      "category": "vehicles",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "collections": [
+        "car-kit",
+        "train-kit",
+        "watercraft-kit",
+        "bikes-motorcycles"
+      ],
+      "status": "workflow_ready"
+    },
+    {
+      "id": "human_characters",
+      "category": "characters.humans",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "MIT",
+      "format": "GLB",
+      "collections": [
+        "rigged-adults",
+        "rigged-professions"
+      ],
+      "status": "workflow_ready",
+      "note": "Retain MIT license and copyright notices from the original collections."
+    },
+    {
+      "id": "world_props",
+      "category": "props",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "collections": [
+        "furniture-kit",
+        "furniture-bits",
+        "mini-market",
+        "food-kit",
+        "restaurant-bits"
+      ],
+      "status": "workflow_ready"
     }
   ],
   "prop_catalog": {
@@ -270,7 +342,7 @@
     {
       "id": "city_environment",
       "category": "environments",
-      "status": "planned",
+      "status": "partially_covered_by_import_workflow",
       "targets": [
         "street/building modular kits",
         "interiors",
@@ -283,7 +355,7 @@
     {
       "id": "vehicles_expansion",
       "category": "vehicles",
-      "status": "planned",
+      "status": "partially_covered_by_import_workflow",
       "targets": [
         "motorcycles",
         "vans",
@@ -298,7 +370,7 @@
     {
       "id": "human_characters",
       "category": "characters.humans",
-      "status": "planned",
+      "status": "partially_covered_by_import_workflow",
       "targets": [
         "realistic rigged civilians",
         "workers",
@@ -311,7 +383,7 @@
     {
       "id": "household_props",
       "category": "props.household",
-      "status": "planned",
+      "status": "partially_covered_by_import_workflow",
       "targets": [
         "furniture",
         "kitchenware",
@@ -327,7 +399,7 @@
     {
       "id": "machines_and_infrastructure",
       "category": "props.machines",
-      "status": "planned",
+      "status": "partially_covered_by_import_workflow",
       "targets": [
         "engines",
         "generators",
