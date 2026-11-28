@@ -171,10 +171,10 @@ func _try_interact() -> void:
 		current_vehicle = nearest
 		nearest.enter(self)
 		return
-	var nearest_object: OverdriveInteractable
+	var nearest_object: Node3D
 	var object_distance := 3.2
 	for candidate in get_tree().get_nodes_in_group("world_interactable"):
-		if candidate is OverdriveInteractable:
+		if candidate is Node3D and candidate.has_method("interact"):
 			var distance := global_position.distance_to(candidate.global_position)
 			if distance < object_distance:
 				nearest_object = candidate
@@ -226,6 +226,12 @@ func add_weapon(weapon: String) -> void:
 
 func perform_gesture(gesture: String) -> void:
 	show_interaction_message("Gesture: " + gesture.replace("_", " ").capitalize())
+
+func face_position(target: Vector3) -> void:
+	var direction := target - global_position
+	direction.y = 0.0
+	if direction.length_squared() > 0.01:
+		rotation.y = atan2(-direction.x, -direction.z)
 
 func show_interaction_message(message: String) -> void:
 	if interaction_label == null:
