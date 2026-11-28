@@ -13,6 +13,7 @@ func _ready() -> void:
 	_build_city_blockout()
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
+	_spawn_interaction_demo()
 	_build_character_creator()
 
 func _build_lighting() -> void:
@@ -253,3 +254,51 @@ func _build_hud(character_name: String) -> void:
 	label.add_theme_font_size_override("font_size", 18)
 	layer.add_child(label)
 	add_child(layer)
+
+func _spawn_interaction_demo() -> void:
+	# A small storefront-style interaction test area near the player spawn.
+	var shop := StaticBody3D.new()
+	shop.name = "InteractiveStorefront"
+	shop.position = Vector3(0, 0, 22)
+	var shop_mesh := MeshInstance3D.new()
+	var shop_box := BoxMesh.new()
+	shop_box.size = Vector3(10, 5, 5)
+	shop_mesh.mesh = shop_box
+	var shop_mat := StandardMaterial3D.new()
+	shop_mat.albedo_color = Color("#8b969d")
+	shop_mesh.material_override = shop_mat
+	shop.add_child(shop_mesh)
+	var shop_collision := CollisionShape3D.new()
+	var shop_shape := BoxShape3D.new()
+	shop_shape.size = shop_box.size
+	shop_collision.shape = shop_shape
+	shop.add_child(shop_collision)
+	add_child(shop)
+
+	_add_interactable("StoreDoor", "door", Vector3(0, 1.1, 19.35), Vector3(1.1, 2.2, 0.12), Color("#5b3928"))
+	_add_interactable("ShopChair", "seat", Vector3(-2.0, 0.55, 17.5), Vector3(0.9, 1.1, 0.9), Color("#3e6d82"))
+	_add_interactable("ShopCouch", "seat", Vector3(2.1, 0.55, 17.5), Vector3(2.0, 1.0, 0.9), Color("#5c536f"))
+	_add_interactable("CashRegister", "cash_register", Vector3(-2.4, 1.0, 21.0), Vector3(0.65, 0.45, 0.55), Color("#252c32"))
+	_add_interactable("RiflePickup", "weapon_pickup", Vector3(2.2, 0.35, 21.0), Vector3(0.95, 0.18, 0.22), Color("#303a32"))
+	_add_interactable("HandshakePoint", "handshake", Vector3(0, 0.1, 15.0), Vector3(0.6, 1.8, 0.6), Color("#b17b51"))
+
+func _add_interactable(node_name: String, kind: String, location: Vector3, dimensions: Vector3, tint: Color) -> void:
+	var item := OverdriveInteractable.new()
+	item.name = node_name
+	item.interaction_type = kind
+	item.position = location
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions + Vector3(0.8, 0.8, 0.8)
+	collision.shape = shape
+	item.add_child(collision)
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	visual.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = tint
+	material.roughness = 0.72
+	visual.material_override = material
+	item.add_child(visual)
+	add_child(item)
