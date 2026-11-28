@@ -438,7 +438,12 @@ func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
 		animal.set("wander_radius", rng.randf_range(4.0, 9.0))
 		var local_x := rng.randf_range(32.0, chunk_size - 32.0)
 		var local_z := rng.randf_range(32.0, chunk_size - 32.0)
-		var ground_y := _terrain_height(chunk.position.x + local_x, chunk.position.z + local_z) if _is_outer_land(chunk.position) else 0.0
+		var animal_world_x := chunk.position.x + local_x
+		var animal_world_z := chunk.position.z + local_z
+		if _is_outer_land(chunk.position) and _river_carve_depth(animal_world_x, animal_world_z) > 0.8:
+			local_x = clampf(local_x + (42.0 if local_x < _river_center_x(animal_world_z) - chunk.position.x else -42.0), 24.0, chunk_size - 24.0)
+			animal_world_x = chunk.position.x + local_x
+		var ground_y := _riverbed_height(animal_world_x, animal_world_z) if _is_outer_land(chunk.position) else 0.0
 		animal.position = Vector3(local_x, ground_y + (0.15 if species != "bird" else 2.0), local_z)
 		animal.name = species.capitalize() + "Wildlife_" + str(animal_index)
 		chunk.add_child(animal)
