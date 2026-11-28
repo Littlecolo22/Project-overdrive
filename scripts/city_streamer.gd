@@ -108,8 +108,21 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var basin := cos(world_x * 0.00042) * sin(world_z * 0.00048) * 3.0
 	return rolling + ridge + basin
 
+func _river_center_x(world_z: float) -> float:
+	return 850.0 + sin(world_z * 0.00038) * 4300.0
+
+func _river_carve_depth(world_x: float, world_z: float) -> float:
+	# Smoothly lower the terrain into a shallow, continuous channel.
+	var distance := absf(world_x - _river_center_x(world_z))
+	var blend := clampf((30.0 - distance) / 18.0, 0.0, 1.0)
+	blend = blend * blend * (3.0 - 2.0 * blend)
+	return blend * 2.6
+
+func _riverbed_height(world_x: float, world_z: float) -> float:
+	return _terrain_height(world_x, world_z) - _river_carve_depth(world_x, world_z)
+
 func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerator) -> void:
-	var divisions := 16
+	var divisions := 32
 	var vertices := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for z in range(divisions + 1):
@@ -118,7 +131,7 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 			var local_z := float(z) / float(divisions) * chunk_size
 			var world_x := chunk.position.x + local_x
 			var world_z := chunk.position.z + local_z
-			vertices.append(Vector3(local_x, _terrain_height(world_x, world_z), local_z))
+			vertices.append(Vector3(local_x, _riverbed_height(world_x, world_z), local_z))
 	for z in range(divisions):
 		for x in range(divisions):
 			var a := z * (divisions + 1) + x
@@ -158,7 +171,7 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		var road_mesh := BoxMesh.new()
 		road_mesh.size = Vector3(7.0, 0.22, 36.0)
 		segment.mesh = road_mesh
-		segment.position = Vector3((x0 + x1) * 0.5, _terrain_height(chunk.position.x + x0, chunk.position.z + (z0 + z1) * 0.5) + 0.18, (z0 + z1) * 0.5)
+		segment.position = Vector3((x0 + x1) * 0.5, _riverbed_height(chunk.position.x + x0, chunk.position.z + (z0 + z1) * 0.5) + 0.18, (z0 + z1) * 0.5)
 		segment.rotation.y = atan2(x1 - x0, z1 - z0)
 		segment.material_override = track_material
 		chunk.add_child(segment)
@@ -178,11 +191,11 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	for tree_index in range(tree_count):
 		var local_x := rng.randf_range(24.0, chunk_size - 24.0)
 		var local_z := rng.randf_range(24.0, chunk_size - 24.0)
-		if absf(local_x - chunk_size * 0.5) < 20.0:
+		if absf(local_x - chunk_size * 0.5) < 20.0 or _river_carve_depth(world_x, world_z) > 0.8:
 			continue
 		var world_x := chunk.position.x + local_x
 		var world_z := chunk.position.z + local_z
-		_add_tree(chunk, Vector3(local_x, _terrain_height(world_x, world_z), local_z), rng.randf_range(0.85, 1.5))
+		_add_tree(chunk, Vector3(local_x, _riverbed_height(world_x, world_z), local_z), rng.randf_range(0.85, 1.5))
 
 	# Low shrubs and scattered rock outcrops add scale to the open countryside.
 	var shrub_material := StandardMaterial3D.new()
@@ -193,7 +206,7 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	for detail_index in range(18):
 		var detail_x := rng.randf_range(18.0, chunk_size - 18.0)
 		var detail_z := rng.randf_range(18.0, chunk_size - 18.0)
-		if absf(detail_x - chunk_size * 0.5) < 15.0:
+		if absf(detail_x - chunk_size * 0.5) < 15.0 or _river_carve_depth(detail_world_x, detail_world_z) > 0.8:
 			continue
 		var detail_world_x := chunk.position.x + detail_x
 		var detail_world_z := chunk.position.z + detail_z
@@ -203,7 +216,7 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		detail_mesh.radius = rng.randf_range(0.7, 1.6) if is_rock else rng.randf_range(0.8, 1.5)
 		detail_mesh.height = detail_mesh.radius * 1.5
 		detail.mesh = detail_mesh
-		detail.position = Vector3(detail_x, _terrain_height(detail_world_x, detail_world_z) + detail_mesh.radius * 0.45, detail_z)
+		detail.position = Vector3(detail_x, _riverbed_height(detail_world_x, detail_world_z) + detail_mesh.radius * 0.45, detail_z)
 		detail.scale = Vector3(1.3, 0.75, 1.0) if is_rock else Vector3(1.4, 0.8, 1.2)
 		detail.material_override = rock_material if is_rock else shrub_material
 		chunk.add_child(detail)
@@ -297,10 +310,10 @@ func _add_rural_river(chunk: Node3D) -> void:
 	for segment_index in range(12):
 		var z := 21.0 + float(segment_index) * segment_length
 		var world_z := chunk.position.z + z
-		var center_world_x := 850.0 + sin(world_z * 0.00038) * 4300.0
+		var center_world_x := _river_center_x(world_z)
 		if center_world_x < chunk.position.x - 36.0 or center_world_x > chunk.position.x + chunk_size + 36.0:
 			continue
-		var next_world_x := 850.0 + sin((world_z + 8.0) * 0.00038) * 4300.0
+		var next_world_x := _river_center_x(world_z + 8.0)
 		var angle := atan2(next_world_x - center_world_x, 8.0)
 		var local_x := center_world_x - chunk.position.x
 		var surface_y := _terrain_height(center_world_x, world_z) - 1.0
@@ -318,7 +331,7 @@ func _add_rural_river(chunk: Node3D) -> void:
 	if posmod(absi(floori(chunk.position.z / chunk_size)), 6) == 0:
 		var fall_z := 252.0
 		var fall_world_z := chunk.position.z + fall_z
-		var fall_x := 850.0 + sin(fall_world_z * 0.00038) * 4300.0
+		var fall_x := _river_center_x(fall_world_z)
 		if fall_x >= chunk.position.x and fall_x <= chunk.position.x + chunk_size:
 			var fall_y := _terrain_height(fall_x, fall_world_z) - 3.0
 			var cascade := MeshInstance3D.new()
