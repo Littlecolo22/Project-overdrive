@@ -154,8 +154,6 @@ func _build_character_details(skin: String, hairstyle: String, hair_color: Strin
 		shoe.mesh = shoe_mesh
 		shoe.position = Vector3(side * 0.14, 0.07, -0.045)
 		shoe.material_override = pants_mat
-		shoe.position = Vector3(side * 0.14, 0.07, -0.045)
-		shoe.material_override = pants_mat
 		details_root.add_child(shoe)
 
 	# Simple articulated arm placeholders give interactions visible hand motion.
