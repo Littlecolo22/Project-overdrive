@@ -17,6 +17,9 @@ class_name OverdrivePedestrian
 @export var death_clip: StringName = &""
 @export var animation_blend := 0.12
 @export var hit_reaction_lock_seconds := 0.55
+@export var hit_knockback_speed := 2.2
+@export var enable_ragdoll_on_death := false
+@export var death_fall_angle := 1.25
 
 var origin := Vector3.ZERO
 var normalized_axis := Vector3.RIGHT
@@ -29,6 +32,9 @@ var _rigged_root: Node3D
 var _animation_player: AnimationPlayer
 var _torso: MeshInstance3D
 var _head: MeshInstance3D
+var _procedural_visual_root: Node3D
+var _ragdoll_simulator: PhysicalBoneSimulator3D
+var _last_impact_position := Vector3.ZERO
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -80,6 +86,7 @@ func apply_damage(amount: float, impact_world_position: Vector3, fatal: bool = f
 		return
 	health = maxf(0.0, health - amount)
 	if fatal or health <= 0.0:
+		_last_impact_position = impact_world_position
 		die()
 		return
 	_play_hit_reaction(impact_world_position)
@@ -91,8 +98,16 @@ func _play_hit_reaction(impact_world_position: Vector3) -> void:
 		clip = hit_right_clip if local_impact.x > 0.0 else hit_left_clip
 	else:
 		clip = hit_front_clip if local_impact.z < 0.0 else hit_back_clip
-	if not _play_clip(clip):
-		_play_clip(hit_fallback_clip)
+	if not _play_clip(clip) and not _play_clip(hit_fallback_clip):
+		_play_procedural_hit_reaction()
+	var knockback := global_position - impact_world_position
+	knockback.y = 0.0
+	if knockback.length_squared() < 0.001:
+		knockback = -global_transform.basis.z
+	knockback = knockback.normalized()
+	velocity.x = knockback.x * hit_knockback_speed
+	velocity.z = knockback.z * hit_knockback_speed
+	velocity.y = 0.35
 	_reaction_lock = maxf(0.0, hit_reaction_lock_seconds)
 
 ## Stops patrol movement and plays a non-graphic collapse/death animation.
@@ -103,7 +118,13 @@ func die() -> void:
 	health = 0.0
 	velocity = Vector3.ZERO
 	collision_layer = 0
-	_play_clip(death_clip)
+	velocity = Vector3.ZERO
+	if enable_ragdoll_on_death and _ragdoll_simulator != null:
+		if _animation_player != null:
+			_animation_player.stop()
+		_ragdoll_simulator.physical_bones_start_simulation()
+	elif not _play_clip(death_clip):
+		_play_procedural_death_fall()
 
 func revive(new_health: float = -1.0) -> void:
 	if not is_dead:
@@ -112,6 +133,14 @@ func revive(new_health: float = -1.0) -> void:
 	health = max_health if new_health <= 0.0 else new_health
 	collision_layer = 1
 	_reaction_lock = 0.0
+	if _ragdoll_simulator != null:
+		_ragdoll_simulator.physical_bones_stop_simulation()
+	if _procedural_visual_root != null:
+		_procedural_visual_root.rotation = Vector3.ZERO
+		_procedural_visual_root.position = Vector3.ZERO
+	if _rigged_root != null:
+		_rigged_root.rotation = Vector3.ZERO
+		_rigged_root.position = Vector3.ZERO
 	_play_clip(idle_clip)
 
 func _load_rigged_model() -> void:
@@ -127,15 +156,40 @@ func _load_rigged_model() -> void:
 	_rigged_root.scale = rigged_model_scale
 	add_child(_rigged_root)
 	_animation_player = _find_animation_player(_rigged_root)
+	_ragdoll_simulator = _find_ragdoll_simulator(_rigged_root)
 	if _animation_player == null:
 		push_warning("OverdrivePedestrian: no AnimationPlayer found; keeping procedural fallback.")
 		_rigged_root.queue_free()
 		_rigged_root = null
 		return
-	if _torso != null:
-		_torso.visible = false
-	if _head != null:
-		_head.visible = false
+	if _procedural_visual_root != null:
+		_procedural_visual_root.visible = false
+
+
+func _find_ragdoll_simulator(node: Node) -> PhysicalBoneSimulator3D:
+	if node is PhysicalBoneSimulator3D:
+		return node as PhysicalBoneSimulator3D
+	for child in node.get_children():
+		var found := _find_ragdoll_simulator(child)
+		if found != null:
+			return found
+	return null
+
+func _play_procedural_hit_reaction() -> void:
+	var visual := _rigged_root if _rigged_root != null else _procedural_visual_root
+	if visual == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(visual, "rotation:x", -0.16, 0.07)
+	tween.tween_property(visual, "rotation:x", 0.0, 0.18)
+
+func _play_procedural_death_fall() -> void:
+	var visual := _rigged_root if _rigged_root != null else _procedural_visual_root
+	if visual == null:
+		return
+	var tween := create_tween()
+	tween.tween_property(visual, "rotation:x", death_fall_angle, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(visual, "position:y", -0.45, 0.42)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -156,6 +210,9 @@ func _play_clip(clip: StringName) -> bool:
 	return true
 
 func _build_person() -> void:
+	_procedural_visual_root = Node3D.new()
+	_procedural_visual_root.name = "ProceduralPedestrianVisual"
+	add_child(_procedural_visual_root)
 	var shirt := StandardMaterial3D.new()
 	shirt.albedo_color = [Color("#547b9a"), Color("#8b5c48"), Color("#657b55"), Color("#765d88")][randi() % 4]
 	_torso = MeshInstance3D.new()
@@ -165,7 +222,7 @@ func _build_person() -> void:
 	_torso.mesh = torso_mesh
 	_torso.position.y = 0.95
 	_torso.material_override = shirt
-	add_child(_torso)
+	_procedural_visual_root.add_child(_torso)
 	_head = MeshInstance3D.new()
 	var head_mesh := SphereMesh.new()
 	head_mesh.radius = 0.19
@@ -175,7 +232,7 @@ func _build_person() -> void:
 	var skin := StandardMaterial3D.new()
 	skin.albedo_color = Color("#bd8c6b")
 	_head.material_override = skin
-	add_child(_head)
+	_procedural_visual_root.add_child(_head)
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.28
