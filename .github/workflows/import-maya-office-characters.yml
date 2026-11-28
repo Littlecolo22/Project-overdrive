@@ -3,8 +3,6 @@ name: Import Maya's Office character models
 on:
   workflow_dispatch:
   push:
-    paths:
-      - ".github/workflows/import-maya-office-characters.yml"
 
 permissions:
   contents: write
