@@ -64,3 +64,8 @@ The CI workflow uses the Godot 4.3 Android export image and the Android ARM64 ta
 ## Accident and collision prototype
 
 Pedestrians now react to traffic impacts with a non-graphic fall animation. Lower-speed collisions trigger a recovery, while high-speed impacts enter a fatal accident state before the NPC respawns. Player-driven vehicles detect impacts, record visible damage, and react to traffic-car crashes. Traffic vehicles also trigger pedestrian impact states. These are first-pass arcade-style collision mechanics; they are not a physics ragdoll or a detailed vehicle deformation system.
+
+
+### Emergency response prototype
+
+Serious pedestrian impacts and vehicle collisions can trigger a local emergency dispatch. The prototype sends simple police and ambulance response vehicles toward the crash scene, places temporary road cones, flashes emergency lights, and slows nearby AI traffic while crews are present. Incidents and responders clean themselves up after a short period. This is a lightweight visual/gameplay prototype: responders do not yet use a full road-navigation graph, siren audio, rescue animations, or persistent police investigations.
