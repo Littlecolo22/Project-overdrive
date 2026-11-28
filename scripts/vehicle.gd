@@ -95,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		current_speed = move_toward(current_speed, 0.0, drag * delta)
 
-	var steer_factor := clamp(absf(current_speed) / 5.0, 0.0, 1.0)
+	var steer_factor: float = clampf(absf(current_speed) / 5.0, 0.0, 1.0)
 	rotation.y -= steer * steering_rate * steer_factor * delta * signf(current_speed if absf(current_speed) > 0.1 else 1.0)
 	var forward := -global_basis.z
 	velocity.x = forward.x * current_speed
