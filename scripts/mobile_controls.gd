@@ -21,6 +21,7 @@ var joystick_center := Vector2(150, 0)
 var joystick_value := Vector2.ZERO
 var sprint_enabled := false
 var edit_layout := false
+var toolbar_expanded := false
 var hud_scale := 1.0
 var look_sensitivity := 0.004
 var drag_control: Control
@@ -96,25 +97,34 @@ func _build_toolbar() -> void:
 	_toolbar_button("SAVE", func(): _save_settings())
 	_toolbar_button("DONE", func(): _set_edit(false))
 	toolbar.visible = OS.has_feature("mobile")
+	for idx in range(1, toolbar.get_child_count()):
+		toolbar.get_child(idx).visible = false
 
 func _toolbar_button(caption: String, callback: Callable) -> void:
 	var b := Button.new()
 	b.text = caption
-	b.custom_minimum_size = Vector2(54, 38)
-	b.add_theme_font_size_override("font_size", 10)
+	b.custom_minimum_size = Vector2(46, 36)
+	b.add_theme_font_size_override("font_size", 9)
 	b.pressed.connect(callback)
 	toolbar.add_child(b)
 
 func _edit_toggle() -> void:
-	_set_edit(not edit_layout)
+	toolbar_expanded = not toolbar_expanded
+	for idx in range(1, toolbar.get_child_count()):
+		toolbar.get_child(idx).visible = toolbar_expanded
+	_set_edit(toolbar_expanded)
 
 func _set_edit(on: bool) -> void:
 	edit_layout = on
+	if not on:
+		toolbar_expanded = false
+		for idx in range(1, toolbar.get_child_count()):
+			toolbar.get_child(idx).visible = false
 	for c in _all_controls():
 		if c and c.visible:
 			c.modulate = Color(1.0, 0.83, 0.52) if on else Color.WHITE
 	if toolbar and toolbar.get_child_count() > 0:
-		toolbar.get_child(0).text = "EDIT ON" if on else "EDIT HUD"
+		toolbar.get_child(0).text = "DONE" if on else "HUD SETUP"
 
 func _all_controls() -> Array:
 	return [jump_button,camera_button,interact_button,shoot_button,aim_button,sprint_button,crouch_button,prone_button,reload_button]
@@ -124,7 +134,7 @@ func _preset_two_thumb() -> void:
 	_save_settings()
 
 func _preset_four_finger() -> void:
-	_apply_anchors([Vector2(0.94,0.72),Vector2(0.91,0.58),Vector2(0.70,0.62),Vector2(0.93,0.44),Vector2(0.82,0.40),Vector2(0.25,0.79),Vector2(0.80,0.75),Vector2(0.80,0.89),Vector2(0.92,0.88)])
+	_apply_anchors([Vector2(0.94,0.72),Vector2(0.91,0.58),Vector2(0.70,0.62),Vector2(0.20,0.23),Vector2(0.82,0.40),Vector2(0.25,0.79),Vector2(0.80,0.75),Vector2(0.80,0.89),Vector2(0.92,0.88)])
 	_save_settings()
 
 func _apply_anchors(anchors: Array) -> void:
