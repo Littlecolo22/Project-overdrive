@@ -7,6 +7,7 @@ signal jump_pressed
 signal camera_pressed
 signal sprint_changed(enabled: bool)
 signal interact_pressed
+signal shoot_pressed
 
 var joystick_touch := -1
 var look_touch := -1
@@ -17,6 +18,7 @@ var jump_button: Button
 var camera_button: Button
 var sprint_button: Button
 var interact_button: Button
+var shoot_button: Button
 
 func _ready() -> void:
 	add_to_group("mobile_controls")
@@ -30,6 +32,9 @@ func _ready() -> void:
 	camera_button.pressed.connect(func(): camera_pressed.emit())
 	interact_button = _make_button("ENTER / EXIT", Vector2(0.73, 0.65), Vector2(116, 48))
 	interact_button.pressed.connect(func(): interact_pressed.emit())
+	shoot_button = _make_button("FIRE", Vector2(0.88, 0.43), Vector2(104, 52))
+	shoot_button.pressed.connect(func(): shoot_pressed.emit())
+	shoot_button.visible = false
 	sprint_button = _make_button("SPRINT", Vector2(0.73, 0.82), Vector2(104, 52))
 	sprint_button.toggle_mode = true
 	sprint_button.toggled.connect(func(enabled: bool):
@@ -44,6 +49,10 @@ func set_interaction_prompt(caption: String) -> void:
 func set_camera_prompt(caption: String) -> void:
 	if camera_button:
 		camera_button.text = caption
+
+func set_weapon_available(available: bool) -> void:
+	if shoot_button:
+		shoot_button.visible = available
 
 func _make_button(caption: String, anchor: Vector2, button_size: Vector2) -> Button:
 	var button := Button.new()
