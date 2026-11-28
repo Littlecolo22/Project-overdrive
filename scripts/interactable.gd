@@ -1,13 +1,14 @@
 extends Area3D
 class_name OverdriveInteractable
 
-@export_enum("door", "seat", "cash_register", "weapon_pickup", "handshake", "computer") var interaction_type := "door"
+@export_enum("door", "seat", "cash_register", "weapon_pickup", "handshake", "computer", "subway_exit") var interaction_type := "door"
 @export var prompt := "Interact"
 @export var one_time := false
 @export var cash_reward := 250
 @export var weapon_name := "Assault Rifle"
 @export var seat_height := 0.48
 @export var hinge_angle_degrees := 92.0
+@export var exit_destination := Vector3.ZERO
 
 var used := false
 var opened := false
@@ -30,6 +31,8 @@ func get_prompt() -> String:
 		return "Shake hands"
 	if interaction_type == "computer":
 		return "Turn off computer" if powered_on else "Use computer"
+	if interaction_type == "subway_exit":
+		return "Return to street"
 	return prompt
 
 func interact(actor: Node) -> void:
@@ -71,6 +74,12 @@ func interact(actor: Node) -> void:
 			powered_on = not powered_on
 			_update_computer_screen()
 			_feedback(actor, "Computer powered on" if powered_on else "Computer shut down")
+		"subway_exit":
+			if actor is Node3D:
+				(actor as Node3D).global_position = exit_destination
+				if actor is CharacterBody3D:
+					(actor as CharacterBody3D).velocity = Vector3.ZERO
+				_feedback(actor, "Back on the street")
 
 func _feedback(actor: Node, message: String) -> void:
 	if actor.has_method("show_interaction_message"):
