@@ -4,6 +4,9 @@ const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const VEHICLE_SCENE := preload("res://scenes/vehicle.tscn")
 const MISSION_SCENE := preload("res://scenes/mission_checkpoint.tscn")
 const CLERK_SCRIPT := preload("res://scripts/store_clerk.gd")
+const TRAFFIC_SIGNAL_SCRIPT := preload("res://scripts/traffic_signal.gd")
+const TRAFFIC_CAR_SCRIPT := preload("res://scripts/traffic_ai.gd")
+const PEDESTRIAN_SCRIPT := preload("res://scripts/pedestrian.gd")
 
 var player: OverdrivePlayer
 var game_started := false
@@ -90,9 +93,132 @@ func _build_city_blockout() -> void:
 			collision_shape.size = box_size
 			collision.shape = collision_shape
 			building.add_child(collision)
+			_add_building_windows(building, box_size, rng)
 			add_child(building)
 
 	_build_rivers_and_bridges()
+	_build_street_details()
+	_spawn_traffic_system()
+	_spawn_pedestrian_population()
+
+
+func _add_building_windows(building: StaticBody3D, dimensions: Vector3, rng: RandomNumberGenerator) -> void:
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#9bb8c7")
+	glass.metallic = 0.18
+	glass.roughness = 0.28
+	for floor_index in range(1, int(dimensions.y / 4.2)):
+		for column in range(2, int(dimensions.x / 5.5)):
+			var window := MeshInstance3D.new()
+			var pane := BoxMesh.new()
+			pane.size = Vector3(1.7, 1.35, 0.08)
+			window.mesh = pane
+			window.position = Vector3(-dimensions.x * 0.5 + float(column) * 5.0, -dimensions.y * 0.5 + float(floor_index) * 4.2, -dimensions.z * 0.5 - 0.045)
+			window.material_override = glass
+			building.add_child(window)
+
+func _build_street_details() -> void:
+	var sidewalk_material := StandardMaterial3D.new()
+	sidewalk_material.albedo_color = Color("#777d80")
+	var line_material := StandardMaterial3D.new()
+	line_material.albedo_color = Color("#e6dfc5")
+	var pole_material := StandardMaterial3D.new()
+	pole_material.albedo_color = Color("#343a40")
+	# Detailed avenue strips around the first populated district.
+	for offset in [-160.0, 160.0]:
+		for side in [-1.0, 1.0]:
+			var sidewalk := MeshInstance3D.new()
+			var slab := BoxMesh.new()
+			slab.size = Vector3(5.0, 0.22, 1900.0)
+			sidewalk.mesh = slab
+			sidewalk.position = Vector3(offset + side * 10.0, 0.16, 0.0)
+			sidewalk.material_override = sidewalk_material
+			add_child(sidewalk)
+		for z in range(-900, 901, 120):
+			var lamp := Node3D.new()
+			lamp.position = Vector3(offset + 11.5, 0, float(z))
+			var post := MeshInstance3D.new()
+			var post_mesh := CylinderMesh.new()
+			post_mesh.top_radius = 0.07
+			post_mesh.bottom_radius = 0.1
+			post_mesh.height = 6.0
+			post.mesh = post_mesh
+			post.position.y = 3.0
+			post.material_override = pole_material
+			lamp.add_child(post)
+			var arm := MeshInstance3D.new()
+			var arm_mesh := BoxMesh.new()
+			arm_mesh.size = Vector3(1.2, 0.12, 0.12)
+			arm.mesh = arm_mesh
+			arm.position = Vector3(-0.5, 5.8, 0)
+			arm.material_override = pole_material
+			lamp.add_child(arm)
+			var bulb := MeshInstance3D.new()
+			var bulb_mesh := SphereMesh.new()
+			bulb_mesh.radius = 0.22
+			bulb.mesh = bulb_mesh
+			bulb.position = Vector3(-1.0, 5.7, 0)
+			var glow := StandardMaterial3D.new()
+			glow.albedo_color = Color("#f5e6a3")
+			glow.emission_enabled = true
+			glow.emission = Color("#f5d77c")
+			glow.emission_energy_multiplier = 0.7
+			bulb.material_override = glow
+			lamp.add_child(bulb)
+			add_child(lamp)
+	# Painted lane dividers and crosswalk bars at the central junctions.
+	for z in [-160.0, 160.0]:
+		for x in range(-900, 901, 18):
+			var dash := MeshInstance3D.new()
+			var dash_mesh := BoxMesh.new()
+			dash_mesh.size = Vector3(7.0, 0.035, 0.22)
+			dash.mesh = dash_mesh
+			dash.position = Vector3(float(x), 0.09, z + 5.0)
+			dash.material_override = line_material
+			add_child(dash)
+	for intersection_x in [-160.0, 160.0]:
+		for side in [-1.0, 1.0]:
+			for stripe in range(6):
+				var bar := MeshInstance3D.new()
+				var bar_mesh := BoxMesh.new()
+				bar_mesh.size = Vector3(0.55, 0.04, 7.5)
+				bar.mesh = bar_mesh
+				bar.position = Vector3(intersection_x + side * (8.0 + stripe * 1.0), 0.1, 160.0)
+				bar.material_override = line_material
+				add_child(bar)
+
+func _spawn_traffic_system() -> void:
+	for intersection in [Vector2(-160, 160), Vector2(160, 160), Vector2(-160, -160), Vector2(160, -160)]:
+		var signal := Node3D.new()
+		signal.set_script(TRAFFIC_SIGNAL_SCRIPT)
+		signal.position = Vector3(intersection.x, 0.0, intersection.y)
+		add_child(signal)
+	for index in range(12):
+		var car := CharacterBody3D.new()
+		car.set_script(TRAFFIC_CAR_SCRIPT)
+		var horizontal := index % 2 == 0
+		if horizontal:
+			car.position = Vector3(-850.0 + float(index) * 135.0, 0.0, 157.3 if index % 4 == 0 else 162.7)
+			car.travel_axis = Vector3(1, 0, 0) if index % 4 == 0 else Vector3(-1, 0, 0)
+		else:
+			car.position = Vector3(157.3 if index % 4 == 1 else 162.7, 0.0, -850.0 + float(index) * 135.0)
+			car.travel_axis = Vector3(0, 0, 1) if index % 4 == 1 else Vector3(0, 0, -1)
+		car.cruise_speed = 7.5 + float(index % 4) * 0.8
+		add_child(car)
+
+func _spawn_pedestrian_population() -> void:
+	for index in range(10):
+		var npc := CharacterBody3D.new()
+		npc.set_script(PEDESTRIAN_SCRIPT)
+		npc.position = Vector3(-190.0 + float(index) * 38.0, 0.0, 171.0)
+		npc.patrol_distance = 14.0 + float(index % 3) * 4.0
+		add_child(npc)
+	for index in range(8):
+		var npc := CharacterBody3D.new()
+		npc.set_script(PEDESTRIAN_SCRIPT)
+		npc.position = Vector3(-190.0 + float(index) * 48.0, 0.0, -171.0)
+		npc.patrol_distance = 12.0 + float(index % 4) * 3.0
+		add_child(npc)
 
 func _build_rivers_and_bridges() -> void:
 	var water_mat := StandardMaterial3D.new()
