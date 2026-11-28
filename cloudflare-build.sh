@@ -31,9 +31,20 @@ test -s build/web/index.wasm
 # Optimize the engine binary. Pages rejects any individual asset larger than 25 MiB.
 node "$WASM_OPT_JS" -Oz --enable-bulk-memory-opt --enable-bulk-memory --enable-exception-handling --strip-debug --strip-producers build/web/index.wasm -o /tmp/index.optimized.wasm
 mv /tmp/index.optimized.wasm build/web/index.wasm
+# Store the WebAssembly as a pre-compressed gzip asset. Cloudflare Pages applies
+# the matching Content-Encoding header so browsers transparently decompress it.
+gzip -9 -c build/web/index.wasm > /tmp/index.wasm.gz
+mv /tmp/index.wasm.gz build/web/index.wasm
+cat > build/web/_headers <<'HEADERS'
+/index.wasm
+  Content-Type: application/wasm
+  Content-Encoding: gzip
+  Cache-Control: public, max-age=31536000, immutable
+HEADERS
+
 WASM_BYTES=$(stat -c%s build/web/index.wasm)
-echo "Optimized WebAssembly size: $WASM_BYTES bytes"
+echo "Compressed WebAssembly size: $WASM_BYTES bytes"
 if [ "$WASM_BYTES" -gt 26214400 ]; then
-  echo "ERROR: optimized index.wasm still exceeds Cloudflare Pages' 25 MiB limit."
+  echo "ERROR: compressed index.wasm still exceeds Cloudflare Pages' 25 MiB limit."
   exit 1
 fi
