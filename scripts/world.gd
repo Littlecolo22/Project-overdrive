@@ -27,7 +27,7 @@ func _ready() -> void:
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
 	_spawn_interaction_demo()
-	_build_character_creator()
+	_start_default_game()
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
@@ -298,6 +298,25 @@ func _build_character_creator() -> void:
 		_start_game(name_input.text, outfit_picker.get_item_text(outfit_picker.selected), skin_picker.get_item_text(skin_picker.selected), hair_picker.get_item_text(hair_picker.selected), hair_color_picker.get_item_text(hair_color_picker.selected), layer)
 	)
 	layout.add_child(start_button)
+
+func _start_default_game() -> void:
+	# Start in the playable world immediately; do not leave the Android build on a blocking setup screen.
+	var config := ConfigFile.new()
+	var has_saved := config.load("user://character.cfg") == OK
+	var character_name := str(config.get_value("character", "name", "Alex Carter")) if has_saved else "Alex Carter"
+	var outfit := str(config.get_value("character", "outfit", "Streetwear — hoodie, jeans and sneakers")) if has_saved else "Streetwear — hoodie, jeans and sneakers"
+	var skin := str(config.get_value("character", "skin", "Medium")) if has_saved else "Medium"
+	var hairstyle := str(config.get_value("character", "hairstyle", "Short")) if has_saved else "Short"
+	var hair_color := str(config.get_value("character", "hair_color", "Dark")) if has_saved else "Dark"
+	player = PLAYER_SCENE.instantiate()
+	player.name = "Player"
+	player.position = Vector3(0.0, 1.2, 35.0)
+	add_child(player)
+	player.apply_character(character_name, outfit, skin, hairstyle, hair_color)
+	if city_streamer != null:
+		city_streamer.call_deferred("set_focus", player)
+	game_started = true
+	_build_hud(character_name)
 
 func _make_picker(options: Array) -> OptionButton:
 	var picker := OptionButton.new()
