@@ -7,8 +7,10 @@ const CLERK_SCRIPT := preload("res://scripts/store_clerk.gd")
 const TRAFFIC_SIGNAL_SCRIPT := preload("res://scripts/traffic_signal.gd")
 const TRAFFIC_CAR_SCRIPT := preload("res://scripts/traffic_ai.gd")
 const PEDESTRIAN_SCRIPT := preload("res://scripts/pedestrian.gd")
+const CITY_STREAMER_SCRIPT := preload("res://scripts/city_streamer.gd")
 
 var player: OverdrivePlayer
+var city_streamer: Node3D
 var game_started := false
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _build_ground() -> void:
 	ground.name = "Ground"
 	var mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(2200, 2200)
+	plane.size = Vector2(28000, 28000)
 	mesh.mesh = plane
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("#34483b")
@@ -41,66 +43,22 @@ func _build_ground() -> void:
 	ground.add_child(mesh)
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2200, 0.2, 2200)
+	shape.size = Vector3(28000, 0.2, 28000)
 	collision.shape = shape
 	collision.position.y = -0.1
 	ground.add_child(collision)
 	add_child(ground)
 
 func _build_city_blockout() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261127
-	var building_mat := StandardMaterial3D.new()
-	building_mat.albedo_color = Color("#687580")
-	building_mat.roughness = 0.82
-	var road_mat := StandardMaterial3D.new()
-	road_mat.albedo_color = Color("#252a30")
-
-	# Large street grid across the first 2.2 km world blockout.
-	for i in range(-12, 13):
-		for axis in [0, 1]:
-			var road := MeshInstance3D.new()
-			var road_mesh := BoxMesh.new()
-			road_mesh.size = Vector3(14, 0.12, 2200) if axis == 0 else Vector3(2200, 0.12, 14)
-			road.mesh = road_mesh
-			road.position = Vector3(i * 80.0, 0.01, 0) if axis == 0 else Vector3(0, 0.01, i * 80.0)
-			road.material_override = road_mat
-			add_child(road)
-
-	# Borough-like building bands: skyline, mixed residential and industrial edges.
-	for x in range(-12, 13):
-		for z in range(-12, 13):
-			if abs(x) <= 1 or rng.randf() < 0.13:
-				continue
-			var height := rng.randf_range(8.0, 34.0)
-			if x >= -2 and x <= 3:
-				height = rng.randf_range(32.0, 115.0)
-			elif x >= 4:
-				height = rng.randf_range(8.0, 30.0)
-			else:
-				height = rng.randf_range(10.0, 42.0)
-			var box_size := Vector3(rng.randf_range(24.0, 43.0), height, rng.randf_range(24.0, 43.0))
-			var building := StaticBody3D.new()
-			building.position = Vector3(x * 80.0, height * 0.5, z * 80.0)
-			var visual := MeshInstance3D.new()
-			var box := BoxMesh.new()
-			box.size = box_size
-			visual.mesh = box
-			visual.material_override = building_mat
-			building.add_child(visual)
-			var collision := CollisionShape3D.new()
-			var collision_shape := BoxShape3D.new()
-			collision_shape.size = box_size
-			collision.shape = collision_shape
-			building.add_child(collision)
-			_add_building_windows(building, box_size, rng)
-			add_child(building)
-
+	# Stream only nearby districts so the 28 km world remains practical on Android.
+	city_streamer = Node3D.new()
+	city_streamer.name = "CityStreamer"
+	city_streamer.set_script(CITY_STREAMER_SCRIPT)
+	add_child(city_streamer)
 	_build_rivers_and_bridges()
 	_build_street_details()
 	_spawn_traffic_system()
 	_spawn_pedestrian_population()
-
 
 func _add_building_windows(building: StaticBody3D, dimensions: Vector3, rng: RandomNumberGenerator) -> void:
 	var glass := StandardMaterial3D.new()
@@ -369,6 +327,8 @@ func _start_game(character_name: String, outfit: String, skin: String, hairstyle
 	player = PLAYER_SCENE.instantiate()
 	player.position = Vector3(0, 1.2, 35)
 	add_child(player)
+	if city_streamer != null:
+		city_streamer.call("set_focus", player)
 	player.apply_character(character_name.strip_edges(), outfit, skin, hairstyle, hair_color)
 	game_started = true
 	_build_hud(character_name.strip_edges())
