@@ -69,3 +69,6 @@ Pedestrians now react to traffic impacts with a non-graphic fall animation. Lowe
 ### Emergency response prototype
 
 Serious pedestrian impacts and vehicle collisions can trigger a local emergency dispatch. The prototype sends simple police and ambulance response vehicles toward the crash scene, places temporary road cones, flashes emergency lights, and slows nearby AI traffic while crews are present. Incidents and responders clean themselves up after a short period. This is a lightweight visual/gameplay prototype: responders do not yet use a full road-navigation graph, siren audio, rescue animations, or persistent police investigations.
+
+## Browser build
+Cloudflare Pages builds the Godot 4.3 Web export with `cloudflare-build.sh`. The script checks GDScript imports, exports the Web build, and runs Binaryen optimization on `index.wasm` so the file fits Cloudflare Pages' per-file upload limit. The production browser URL is https://project-overdrive.pages.dev.
