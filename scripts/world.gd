@@ -338,9 +338,4 @@ func _spawn_store_clerk() -> void:
 	skin_material.albedo_color = Color("#bd8b68")
 	head.material_override = skin_material
 	clerk.add_child(head)
-	var name_tag := Label3D.new()
-	name_tag.text = "STORE CLERK"
-	name_tag.position.y = 2.15
-	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	clerk.add_child(name_tag)
 	add_child(clerk)
