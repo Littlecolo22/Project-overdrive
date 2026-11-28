@@ -3,6 +3,7 @@ class_name OverdriveCityStreamer
 
 const SUBWAY_STATION_SCRIPT := preload("res://scripts/subway_station.gd")
 const BUILDING_ENTRY_SCRIPT := preload("res://scripts/building_interior.gd")
+const ANIMAL_SCRIPT := preload("res://scripts/animal.gd")
 
 @export var chunk_size := 512.0
 @export var world_half_extent := 14000.0
@@ -88,7 +89,21 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	_add_chunk_waterfront(chunk, key)
 	_add_landmarks(chunk, key)
 	_add_subway_entrances(chunk, key)
+	_spawn_chunk_animals(chunk, rng)
 	return chunk
+
+func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
+	# Three nearby wildlife models per loaded district keep the population mobile-friendly.
+	for animal_index in range(3):
+		var animal := ANIMAL_SCRIPT.new() as Node3D
+		var species := "bird" if animal_index == 0 else ("cat" if animal_index == 1 else "dog")
+		animal.set("species", species)
+		animal.set("wander_radius", rng.randf_range(4.0, 9.0))
+		var local_x := rng.randf_range(32.0, chunk_size - 32.0)
+		var local_z := rng.randf_range(32.0, chunk_size - 32.0)
+		animal.position = Vector3(local_x, 0.15 if species != "bird" else 2.0, local_z)
+		animal.name = species.capitalize() + "Wildlife_" + str(animal_index)
+		chunk.add_child(animal)
 
 func _add_chunk_roads(chunk: Node3D) -> void:
 	var road_material := StandardMaterial3D.new()
