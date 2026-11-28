@@ -45,3 +45,15 @@ Do not include animal assets from UniML3D merely because animal motion captions 
 ## Current limitations
 
 No third-party GLB assets are bundled by this change. No dataset has been downloaded, no external asset license has been cleared, and the adapter is not yet wired into the player, pedestrian, or animal scene instances. It is a safe, reusable runtime foundation for the first curated import.
+
+
+## Optional rigged wildlife hookup
+
+The existing `OverdriveAnimal` controller now exposes an optional `rigged_model_scene` PackedScene export. Assign an imported GLB scene to that property on an animal instance; the GLB root must be a Node3D and contain an AnimationPlayer somewhere below it. If either requirement is not met, the procedural animal remains visible.
+
+Configure the exact clip names exposed by that AnimationPlayer:
+- `rigged_idle_clip`, `rigged_walk_clip`, `rigged_run_clip`
+- `rigged_fly_clip` for birds
+- `rigged_sit_clip`, `rigged_play_clip`, `rigged_pet_clip`
+
+The existing animal controller still owns roaming, flight paths, follow/stay/sit/play commands, adoption, and interaction prompts. Imported visuals only supply appearance and animation. No GLB assets are bundled or assigned by default, so the game retains its original procedural fallback until a reviewed asset is configured.
