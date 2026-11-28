@@ -1,0 +1,60 @@
+name: Import Maya's Office character models
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/import-maya-office-characters.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-characters:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Project Overdrive
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download extracted Maya's Office asset artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/Littlecolo22/Mayas-office-/actions/artifacts/15283754958/zip" \
+            -o /tmp/maya-office-assets.zip
+          mkdir -p /tmp/maya-office-extracted
+          unzip -q /tmp/maya-office-assets.zip -d /tmp/maya-office-extracted
+
+      - name: Install selected character models
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="assets/characters/maya_office/models"
+          mkdir -p "$DEST"
+          SRC="/tmp/maya-office-extracted"
+          cp "$SRC/Maya_office_graphics_part4/maya_office_graphics/models/core/av_maya.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Business_Female_02.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Business_Male_01.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Female_Adult_01.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Female_Adult_03.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Male_Adult_01.glb" "$DEST/"
+          cp "$SRC/Maya_office_graphics_part3/maya_office_graphics/office/d/Male_Adult_03.glb" "$DEST/"
+          test "$(find "$DEST" -maxdepth 1 -name '*.glb' | wc -l)" -eq 7
+
+      - name: Commit imported models
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/characters/maya_office/models
+          if git diff --cached --quiet; then
+            echo "Character models are already imported."
+          else
+            git commit -m "Import Maya's Office 3D character models"
+            git push
+          fi
