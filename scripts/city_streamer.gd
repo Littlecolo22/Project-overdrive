@@ -161,6 +161,16 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		segment.rotation.y = atan2(x1 - x0, z1 - z0)
 		segment.material_override = track_material
 		chunk.add_child(segment)
+		var track_body := StaticBody3D.new()
+		track_body.name = "DirtTrackCollision"
+		track_body.position = segment.position
+		track_body.rotation = segment.rotation
+		var track_collision := CollisionShape3D.new()
+		var track_shape := BoxShape3D.new()
+		track_shape.size = road_mesh.size
+		track_collision.shape = track_shape
+		track_body.add_child(track_collision)
+		chunk.add_child(track_body)
 
 	# Dense but spaced woodland, with each trunk rooted at the terrain surface.
 	var tree_count := 22
@@ -556,6 +566,26 @@ func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 		deck_material.albedo_color = Color("#777b80")
 		deck.material_override = deck_material
 		chunk.add_child(deck)
+		var bridge_body := StaticBody3D.new()
+		bridge_body.name = "CrossRiverBridgeCollision"
+		bridge_body.position = deck.position
+		var bridge_collision := CollisionShape3D.new()
+		var bridge_shape := BoxShape3D.new()
+		bridge_shape.size = deck_mesh.size
+		bridge_collision.shape = bridge_shape
+		bridge_body.add_child(bridge_collision)
+		chunk.add_child(bridge_body)
+		# Low guard rails make the bridge edge visible to drivers and pedestrians.
+		var rail_material := StandardMaterial3D.new()
+		rail_material.albedo_color = Color("#565b60")
+		for rail_side in [-1.0, 1.0]:
+			var rail := MeshInstance3D.new()
+			var rail_mesh := BoxMesh.new()
+			rail_mesh.size = Vector3(430.0, 1.0, 0.45)
+			rail.mesh = rail_mesh
+			rail.position = deck.position + Vector3(0.0, 1.0, rail_side * 9.5)
+			rail.material_override = rail_material
+			chunk.add_child(rail)
 
 func _is_central_park(world_x: float, world_z: float) -> bool:
 	return world_x > 640.0 and world_x < 1600.0 and world_z > -960.0 and world_z < 960.0
