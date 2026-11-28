@@ -1,0 +1,42 @@
+{
+  "title": "PROJECT OVERDRIVE Optional Asset Packs",
+  "target_total_mb": 2000,
+  "delivery": "Optional downloadable expansion packs. These target sizes are budgets, not files currently present.",
+  "packs": [
+    {
+      "id": "city_hd",
+      "label": "HD City Buildings and Interiors",
+      "target_mb": 1200,
+      "download_url": "",
+      "status": "planned"
+    },
+    {
+      "id": "vehicles",
+      "label": "Vehicles, traffic, crash/damage models",
+      "target_mb": 300,
+      "download_url": "",
+      "status": "planned"
+    },
+    {
+      "id": "world",
+      "label": "World environments, props, tools, objects",
+      "target_mb": 300,
+      "download_url": "",
+      "status": "planned"
+    },
+    {
+      "id": "animals",
+      "label": "Animals, pets, birds and animations",
+      "target_mb": 100,
+      "download_url": "",
+      "status": "planned"
+    },
+    {
+      "id": "audio",
+      "label": "Ambient sounds, effects, music",
+      "target_mb": 100,
+      "download_url": "",
+      "status": "planned"
+    }
+  ]
+}
