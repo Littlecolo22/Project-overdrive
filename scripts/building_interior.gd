@@ -2,6 +2,7 @@ extends Area3D
 class_name OverdriveBuildingEntry
 
 @export var building_name := "Building"
+@export var building_name := "Building"
 @export var building_height := 20.0
 @export var building_width := 54.0
 @export var building_depth := 44.0
@@ -17,7 +18,7 @@ func _ready() -> void:
 	add_to_group("world_interactable")
 	monitoring = true
 	building_origin = global_position + Vector3(0.0, -60.0, 0.0)
-	outside_position = global_position + Vector3(0.0, 0.0, -2.0)
+	outside_position = global_position + Vector3(0.0, 0.0, 3.2)
 	building_floors = clampi(int(ceil(building_height / 5.0)), 1, 8)
 
 func get_prompt() -> String:
@@ -76,7 +77,7 @@ func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Mat
 	var z := -building_depth * 0.5 + 4.0
 	_solid_box(interior, Vector3(x, floor_y + 1.5, z), Vector3(3.2, 3.0, 3.2), metal)
 	_visual_box(interior, Vector3(x + 1.66, floor_y + 1.55, z), Vector3(0.08, 2.6, 2.7), glass)
-	_add_trigger("Elevator_Floor_%d" % floor_index, "elevator", building_origin + Vector3(x + 2.5, floor_y + 1.0, z + 2.6), Vector3.ZERO, floor_index, building_floors)
+	_add_trigger("Elevator_Floor_%d" % floor_index, "elevator", building_origin + Vector3(x + 2.5, floor_y + 1.0, z + 2.6), building_origin + Vector3(x + 2.5, 0.0, z + 2.6), floor_index, building_floors)
 
 func _add_bed(floor_index: int, floor_y: float, wood: Material, fabric: Material) -> void:
 	var center := Vector3(building_width * 0.22, floor_y + 0.45, building_depth * 0.18)
@@ -107,7 +108,7 @@ func _add_trigger(node_name: String, action_name: String, world_position: Vector
 	trigger.set("target_position", destination)
 	trigger.set("floor_index", floor_index)
 	trigger.set("floor_count", floor_count)
-	trigger.global_position = world_position
+	trigger.position = world_position - building_origin
 	_add_sphere(trigger, 3.2)
 	interior.add_child(trigger)
 
