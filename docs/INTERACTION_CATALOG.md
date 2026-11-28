@@ -42,7 +42,7 @@ This catalog is the design target for the game's character-to-world and characte
 ## 7. Inventory, equipment and tools
 - Pick up and equip fictional game equipment; switch slots, holster, stow, inspect, drop, trade and collect.
 - Use tools on compatible world objects; operate switches, levers, buttons, valves and control panels.
-- Reloading, firing and other weapon mechanics are separate systems and are not included in the initial interaction prototype.
+- Basic fictional weapon pickup, equip, camera-aimed hitscan firing, NPC damage, hit reactions and death behavior are now prototyped. Reloading, weapon switching, recoil tuning, ammunition, cover, surrender and police response remain future work.
 
 ## 8. Businesses, money and property
 - Use counters, tills, ATMs, vending machines, checkout terminals and service desks.
@@ -82,4 +82,4 @@ Every interactable should declare:
 8. Expanded daily-life actions and advanced physics.
 
 ## Current prototype status
-The first implementation adds a reusable Godot interactable script and a small greybox storefront test area. Door rotation, sit/stand state, cash balance, a fictional rifle inventory pickup, contextual mobile prompts, a store clerk who greets/talks/shakes hands, simple relationship tracking, and procedural arm/hand gesture poses are prototypes. The character is still built from primitive meshes rather than a skeletal rig, so natural finger motion, hand IK, contact-matched handshake animation, realistic seated leg poses, complete interiors, advanced NPC AI, weapon handling, and police consequences remain future work.
+The first implementation adds a reusable Godot interactable script and a small greybox storefront test area. Door rotation, sit/stand state, cash balance, a fictional rifle inventory pickup, contextual mobile prompts, a store clerk who greets/talks/shakes hands, simple relationship tracking, and procedural arm/hand gesture poses are prototypes. The character is still built from primitive meshes rather than a skeletal rig, so natural finger motion, hand IK, contact-matched handshake animation, realistic seated leg poses, complete interiors, advanced NPC AI, advanced weapon handling, reload/ammunition systems, and police consequences remain future work.
