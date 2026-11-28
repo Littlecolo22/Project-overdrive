@@ -129,7 +129,8 @@ func _process(delta: float) -> void:
 	else:
 		_roam_wild(delta)
 	_animate_body()
-	_update_rigged_animation(delta)
+	_reaction_time_remaining = maxf(0.0, _reaction_time_remaining - delta)
+	_update_rigged_animation()
 
 func _load_rigged_model() -> void:
 	if rigged_model_scene == null:
@@ -161,9 +162,7 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-	_reaction_time_remaining = maxf(0.0, _reaction_time_remaining - delta)
-
-func _update_rigged_animation(delta: float) -> void:
+func _update_rigged_animation() -> void:
 	if rigged_animation_player == null or not is_instance_valid(rigged_animation_player):
 		return
 	if _reaction_time_remaining > 0.0 and rigged_pet_clip != &"":
