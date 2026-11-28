@@ -110,6 +110,7 @@ func interact(actor: Node) -> void:
 
 func set_tamed(owner: Node3D) -> void:
 	is_tamed = true
+	_build_pet_collar()
 	pet_owner = owner
 	has_been_petted = true
 	if is_instance_valid(owner):
@@ -267,15 +268,15 @@ func _build_model() -> void:
 	var dark := StandardMaterial3D.new()
 	var light := StandardMaterial3D.new()
 	if species == "dog":
-		fur.albedo_color = Color("#a9794d")
+		fur.albedo_color = [Color("#a9794d"),Color("#d3b68a"),Color("#4b423b"),Color("#b2b4b8")][randi()%4]
 		dark.albedo_color = Color("#38271e")
 		light.albedo_color = Color("#e5c9a3")
 	elif species == "cat":
-		fur.albedo_color = Color("#777d85")
+		fur.albedo_color = [Color("#777d85"),Color("#d5c6a7"),Color("#383a3f"),Color("#b88b68")][randi()%4]
 		dark.albedo_color = Color("#30343b")
 		light.albedo_color = Color("#d8d2c7")
 	else:
-		fur.albedo_color = Color("#547f9b")
+		fur.albedo_color = [Color("#547f9b"),Color("#b9a26c"),Color("#4d4d58"),Color("#d2d5d7")][randi()%4]
 		dark.albedo_color = Color("#273c4c")
 		light.albedo_color = Color("#dce8ed")
 	if species == "bird":
@@ -304,7 +305,42 @@ func _build_model() -> void:
 		_add_sphere(tail, Vector3(0, 0.25, 0.24), Vector3(0.13, 0.16, 0.42), fur)
 		if species == "dog":
 			_add_sphere(body_root, Vector3(0, 0.82, -0.73), Vector3(0.18, 0.12, 0.18), light)
+		else:
+			var whisker_mat := StandardMaterial3D.new()
+			whisker_mat.albedo_color = Color("#d7d5ce")
+			for side in [-1.0,1.0]:
+				for whisker_index in range(3):
+					var whisker := MeshInstance3D.new()
+					var whisker_mesh := BoxMesh.new()
+					whisker_mesh.size = Vector3(0.28,0.012,0.012)
+					whisker.mesh = whisker_mesh
+					whisker.position = Vector3(side*0.14,0.88+float(whisker_index)*0.04,-0.72)
+					whisker.rotation.y = side*0.18
+					whisker.material_override = whisker_mat
+					body_root.add_child(whisker)
 	_update_label()
+
+func _build_pet_collar() -> void:
+	if species=="bird" or body_root==null:
+		return
+	var collar_material:=StandardMaterial3D.new()
+	collar_material.albedo_color=Color("#2d66b1") if species=="dog" else Color("#9a4f85")
+	collar_material.metallic=0.18
+	var collar_band:=MeshInstance3D.new()
+	var band_mesh:=BoxMesh.new()
+	band_mesh.size=Vector3(0.46,0.07,0.36)
+	collar_band.mesh=band_mesh
+	collar_band.position=Vector3(0,0.79,-0.43)
+	collar_band.material_override=collar_material
+	body_root.add_child(collar_band)
+	var tag:=MeshInstance3D.new()
+	var tag_mesh:=BoxMesh.new()
+	tag_mesh.size=Vector3(0.11,0.15,0.05)
+	tag.mesh=tag_mesh
+	tag.position=Vector3(0,0.72,-0.64)
+	tag.material_override=StandardMaterial3D.new()
+	tag.material_override.albedo_color=Color("#d9c27a")
+	body_root.add_child(tag)
 
 func _add_sphere(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> void:
 	var mesh_node := MeshInstance3D.new()
