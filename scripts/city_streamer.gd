@@ -2,6 +2,7 @@ extends Node3D
 class_name OverdriveCityStreamer
 
 const SUBWAY_STATION_SCRIPT := preload("res://scripts/subway_station.gd")
+const BUILDING_ENTRY_SCRIPT := preload("res://scripts/building_interior.gd")
 
 @export var chunk_size := 512.0
 @export var world_half_extent := 14000.0
@@ -128,6 +129,7 @@ func _add_chunk_roads(chunk: Node3D) -> void:
 
 func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material, rng: RandomNumberGenerator) -> void:
 	var building := StaticBody3D.new()
+	building.name = "BuildingShell"
 	building.position = location
 	var visual := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -140,7 +142,7 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 	shape.size = dimensions
 	collision.shape = shape
 	building.add_child(collision)
-	# A few repeated window strips give each block a recognizable city facade.
+	# Facade window bands remain lightweight; the full interior is generated only on entry.
 	if dimensions.y > 18.0:
 		var glass := StandardMaterial3D.new()
 		glass.albedo_color = Color("#9bb8c7")
@@ -155,6 +157,31 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 			windows.material_override = glass
 			building.add_child(windows)
 	parent.add_child(building)
+	var is_residential := rng.randf() < 0.52
+	var entry := Area3D.new()
+	entry.name = "BuildingEntry"
+	entry.set_script(BUILDING_ENTRY_SCRIPT)
+	entry.position = Vector3(location.x, 1.0, location.z + dimensions.z * 0.5 + 2.8)
+	entry.set("building_height", dimensions.y)
+	entry.set("building_width", clampf(dimensions.x - 12.0, 40.0, 72.0))
+	entry.set("building_depth", clampf(dimensions.z - 12.0, 36.0, 64.0))
+	entry.set("residential", is_residential)
+	entry.set("building_name", "Apartment Building" if is_residential else ("Office Building" if dimensions.y > 35.0 else "Commercial Building"))
+	var entry_collision := CollisionShape3D.new()
+	var entry_shape := SphereShape3D.new()
+	entry_shape.radius = 4.5
+	entry_collision.shape = entry_shape
+	entry.add_child(entry_collision)
+	var door_visual := MeshInstance3D.new()
+	var door_mesh := BoxMesh.new()
+	door_mesh.size = Vector3(2.4, 3.2, 0.22)
+	door_visual.mesh = door_mesh
+	door_visual.position = Vector3(location.x, 1.65, location.z + dimensions.z * 0.5 + 0.05)
+	var door_material := StandardMaterial3D.new()
+	door_material.albedo_color = Color("#493b31") if is_residential else Color("#344b59")
+	door_visual.material_override = door_material
+	parent.add_child(door_visual)
+	parent.add_child(entry)
 
 func _add_park_lot(parent: Node3D, center: Vector3, rng: RandomNumberGenerator, material: Material) -> void:
 	var lawn := MeshInstance3D.new()
