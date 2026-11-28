@@ -9,6 +9,7 @@ class_name OverdriveAnimal
 @export var rigged_idle_clip: StringName = &""
 @export var rigged_walk_clip: StringName = &""
 @export var rigged_run_clip: StringName = &""
+@export var rigged_fly_clip: StringName = &""
 @export var rigged_sit_clip: StringName = &""
 @export var rigged_play_clip: StringName = &""
 @export var rigged_pet_clip: StringName = &""
@@ -175,7 +176,9 @@ func _update_rigged_animation() -> void:
 		moving = true
 	else:
 		moving = global_position.distance_to(roam_target) > 0.35
-	if moving:
+	if species == "bird" and moving and rigged_fly_clip != &"":
+		clip = rigged_fly_clip
+	elif moving:
 		clip = rigged_run_clip if is_playing and rigged_run_clip != &"" else rigged_walk_clip
 		if clip == &"":
 			clip = rigged_run_clip
