@@ -38,15 +38,36 @@ func call_from_floor(actor: Node, requested_floor: int) -> void:
 	if traveling or not actor is Node3D:
 		return
 	active_actor = actor as Node3D
-	current_floor = clampi(requested_floor, 0, floor_count - 1)
-	# The player takes a short step into the visible cabin; no floor teleport occurs.
-	active_actor.global_position = global_position + Vector3(0, float(current_floor) * floor_height + 1.0, 0.35)
-	active_actor.rotation.y = global_rotation.y
-	if active_actor is CharacterBody3D:
-		(active_actor as CharacterBody3D).velocity = Vector3.ZERO
+	var requested := clampi(requested_floor, 0, floor_count - 1)
 	active_actor.set("is_in_elevator", true)
-	_open_doors()
-	_show_floor_picker()
+	if requested == current_floor:
+		_board_at_floor(requested)
+		return
+	traveling = true
+	var approach := create_tween()
+	approach.tween_property(left_door, "position:x", -0.02, 0.3)
+	approach.parallel().tween_property(right_door, "position:x", 0.02, 0.3)
+	approach.tween_interval(0.25)
+	approach.tween_property(cabin, "position:y", float(requested) * floor_height, maxf(0.8, absf(float(requested - current_floor)) * 0.75))
+	approach.tween_callback(func():
+		current_floor = requested
+		traveling = false
+		_board_at_floor(requested)
+	)
+
+func _board_at_floor(floor_index: int) -> void:
+	if not is_instance_valid(active_actor):
+		return
+	current_floor = floor_index
+	var board_position := global_position + Vector3(0, float(floor_index) * floor_height + 1.0, 0.35)
+	var board_tween := create_tween()
+	board_tween.tween_property(active_actor, "global_position", board_position, 0.28)
+	board_tween.tween_callback(func():
+		if is_instance_valid(active_actor):
+			active_actor.rotation.y = global_rotation.y
+		_open_doors()
+		_show_floor_picker()
+	)
 
 func _show_floor_picker() -> void:
 	if menu_layer and is_instance_valid(menu_layer):
