@@ -68,7 +68,7 @@ For realistic cat and dog candidates, the current Vinish.Dev pages list six clip
 
 `OverdrivePedestrian` now exposes an optional rigged visual scene and animation clip exports. Assign a humanoid GLB scene to `rigged_model_scene`, then map the exact imported AnimationPlayer names to idle, walk, directional hit reactions, and death. The procedural pedestrian remains visible if the imported scene or AnimationPlayer is missing.
 
-The damage interface is `apply_damage(amount, impact_world_position, fatal)`. The weapon/projectile system should call it after a confirmed hit, passing the impact point in world coordinates. The controller chooses front/back/left/right hit clips from that point, briefly pauses patrol movement, and calls `die()` when health reaches zero or the hit is fatal. `die()` stops patrol and plays the configured death clip. `revive()` is available for scripted respawns.
+The damage interface is `apply_damage(amount, impact_world_position, fatal)`. The player weapon system calls it after a confirmed ray hit, passing the impact point in world coordinates. The controller chooses front/back/left/right hit clips from that point, briefly pauses patrol movement, and calls `die()` when health reaches zero or the hit is fatal. `die()` stops patrol and plays the configured death clip. `revive()` is available for scripted respawns.
 
 ### Animation source and licensing
 
@@ -80,13 +80,13 @@ Do not assume that a free preview means unrestricted redistribution. Record the 
 
 ### Current integration boundary
 
-The pedestrian controller now supplies the damage/reaction/death hooks, but the existing weapon system has not yet been connected to `apply_damage()`. No external animation GLBs have been imported or assigned, and no Godot editor or Android runtime test has been performed. This keeps the feature opt-in and avoids pretending the visual clips are already present.
+The player hitscan prototype is connected to street pedestrians and the store clerk through the `pedestrians` group. The clerk now has a collision capsule and basic damage/flinch/death/revive behavior. No external animation GLBs have been imported or assigned, and no Godot editor or Android runtime test has been performed. Rigged humanoid clips and physical ragdoll skeletons remain optional, unconfigured integrations.
 
 ## Player firing and NPC hit integration
 
 The player controller now supports a basic fictional hitscan weapon loop. Collecting the existing weapon pickup calls `add_weapon()`, equips the weapon, and reveals the mobile FIRE button. Desktop firing uses the left mouse button; mobile firing uses the FIRE button. The player camera supplies the ray origin/direction, and a short unshaded tracer marks the shot path.
 
-The raycast only applies damage to nodes in the `pedestrians` group that expose `apply_damage()`. Current prototype tuning is 35 damage per hit, 85 m range, and a 0.18 s fire interval. NPCs start at 100 health, so repeated hits trigger their death behavior. World geometry blocks the ray; other hit objects do not receive damage. This is a gameplay prototype, not a full weapon inventory/reload system.
+The raycast applies damage to nodes in the `pedestrians` group that expose `apply_damage()`, including the street pedestrian controller and the store clerk. Current prototype tuning is 35 damage per hit, 85 m range, and a 0.18 s fire interval. NPCs start at 100 health, so repeated hits trigger their death behavior. World geometry blocks the ray; other hit objects do not receive damage. This is a gameplay prototype, not a full weapon inventory/reload system.
 
 NPC reactions support directional animation clips, short patrol interruption, light knockback, and a procedural flinch fallback. Death uses a configured death clip when present, otherwise a non-graphic visual fall. Optional `PhysicalBoneSimulator3D` ragdoll activation is exported but disabled by default; enable it only on a rigged model with a correctly configured physical skeleton. `revive()` stops ragdoll simulation and resets the visual pose for scripted respawn/recovery.
 
