@@ -59,6 +59,7 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	if _is_outer_land(chunk.position):
 		_add_rural_landscape(chunk, key, rng)
 		_add_landmarks(chunk, key)
+		_spawn_chunk_animals(chunk, rng)
 		return chunk
 	_add_chunk_roads(chunk)
 	var district := _district_for(chunk.position)
@@ -327,7 +328,8 @@ func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
 		animal.set("wander_radius", rng.randf_range(4.0, 9.0))
 		var local_x := rng.randf_range(32.0, chunk_size - 32.0)
 		var local_z := rng.randf_range(32.0, chunk_size - 32.0)
-		animal.position = Vector3(local_x, 0.15 if species != "bird" else 2.0, local_z)
+		var ground_y := _terrain_height(chunk.position.x + local_x, chunk.position.z + local_z) if _is_outer_land(chunk.position) else 0.0
+		animal.position = Vector3(local_x, ground_y + (0.15 if species != "bird" else 2.0), local_z)
 		animal.name = species.capitalize() + "Wildlife_" + str(animal_index)
 		chunk.add_child(animal)
 
