@@ -6,6 +6,9 @@ An original, New York-inspired open-world action/driving game foundation.
 - Godot 4 project configured for the mobile Compatibility renderer.
 - Massive procedural city blockout on a roughly 2.2 km square ground plane.
 - Borough-inspired building-height zones, road corridors, river corridor and bridge blockouts.
+- Building facade window details, avenue sidewalks, streetlights, painted lane dividers and crosswalks.
+- Ambient AI street traffic with twelve procedural cars and four signalized intersections; cars slow and stop for red lights and proceed on green.
+- Eighteen sidewalk pedestrian NPCs with simple patrol movement.
 - Start-game character creator with saved character name and outfit.
 - Outfit presets: streetwear, business, athletic, tactical, casual and nightlife.
 - Additional character options: skin tone, hairstyle and hair color.
@@ -28,7 +31,7 @@ An original, New York-inspired open-world action/driving game foundation.
 4. Android: landscape touch joystick on the left, drag the right side to look, and use CAM / JUMP / SPRINT buttons on the right.
 
 ## Important prototype limitations
-The city is procedural greybox geometry, not final realistic art. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. The interaction demo is a greybox test: it does not yet include realistic hand/finger animation, a rigged handshake NPC, detailed interiors, full inventory UI, weapon firing/reloading, witness AI, police response, pedestrian AI or multiplayer.
+The city is procedural greybox geometry, not final realistic art. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. The interaction demo is a greybox test: it does not yet include realistic hand/finger animation, a rigged handshake NPC, detailed interiors, full inventory UI, weapon firing/reloading, witness AI, police response, advanced pedestrian navigation or schedules, full traffic routing/turning and collision avoidance, police response or multiplayer. Traffic lights currently alternate simple green phases by road axis; pedestrian NPCs patrol short sidewalk sections.
 
 ## Android export
 Install export templates matching your Godot editor version, configure Android SDK/JDK paths, create an Android export preset, then export an APK. A release signing keystore is needed for distribution. This project has not yet been compiled or tested on a physical Android device.
