@@ -3,6 +3,7 @@ extends Node3D
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const VEHICLE_SCENE := preload("res://scenes/vehicle.tscn")
 const MISSION_SCENE := preload("res://scenes/mission_checkpoint.tscn")
+const CLERK_SCRIPT := preload("res://scripts/store_clerk.gd")
 
 var player: OverdrivePlayer
 var game_started := false
@@ -315,6 +316,8 @@ func _spawn_store_clerk() -> void:
 	clerk.name = "StoreClerk"
 	clerk.position = Vector3(0.0, 0.0, 14.0)
 	clerk.add_to_group("interactable_npc")
+	clerk.add_to_group("world_interactable")
+	clerk.set_script(CLERK_SCRIPT)
 	var body := MeshInstance3D.new()
 	var body_mesh := CapsuleMesh.new()
 	body_mesh.radius = 0.34
