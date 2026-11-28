@@ -58,8 +58,9 @@ func interact(actor: Node) -> void:
 		_update_label()
 		return
 	if actor.has_method("add_pet"):
-		pet_name = _default_pet_name()
-		if actor.add_pet(species, pet_name):
+		var assigned_name := str(actor.add_pet(species, _default_pet_name()))
+		if not assigned_name.is_empty():
+			pet_name = assigned_name
 			set_tamed(actor as Node3D)
 			if actor.has_method("show_interaction_message"):
 				actor.show_interaction_message(pet_name + " joined your pets")
@@ -192,9 +193,12 @@ func _species_label() -> String:
 
 func _default_pet_name() -> String:
 	match species:
-		"bird": return "Bluebird"
-		"cat": return "Whiskers"
-		_: return "Buddy"
+		"bird":
+			return "Bluebird"
+		"cat":
+			return "Whiskers"
+		_:
+			return "Buddy"
 
 func _update_label() -> void:
 	if label == null:
