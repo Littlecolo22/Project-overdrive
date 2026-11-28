@@ -30,7 +30,6 @@ func _refresh_chunks(force: bool) -> void:
 		return
 	last_center = center
 	var needed: Dictionary = {}
-	var max_chunk := ceili(world_half_extent / chunk_size)
 	for x in range(center.x - load_radius, center.x + load_radius + 1):
 		for z in range(center.y - load_radius, center.y + load_radius + 1):
 			if absf(float(x) * chunk_size) > world_half_extent or absf(float(z) * chunk_size) > world_half_extent:
@@ -277,13 +276,14 @@ func _build_landmark(parent: Node3D, local: Vector3, landmark_name: String, kind
 		_add_landmark_box(root, Vector3(0, 8, 0), Vector3(34, 16, 34), stone)
 		_add_landmark_box(root, Vector3(0, 30, 0), Vector3(12, 30, 12), stone)
 		var torch := MeshInstance3D.new()
+		var torch_material := StandardMaterial3D.new()
+		torch_material.albedo_color = Color("#9baf9d")
 		var torch_mesh := SphereMesh.new()
 		torch_mesh.radius = 5.0
 		torch_mesh.height = 10.0
 		torch.mesh = torch_mesh
 		torch.position = Vector3(0, 52, 0)
-		torch.material_override = StandardMaterial3D.new()
-		torch.material_override.albedo_color = Color("#9baf9d")
+		torch.material_override = torch_material
 		root.add_child(torch)
 	var sign := Label3D.new()
 	sign.text = landmark_name
