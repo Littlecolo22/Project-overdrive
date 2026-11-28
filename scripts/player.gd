@@ -5,6 +5,9 @@ class_name OverdrivePlayer
 @export var sprint_speed := 8.0
 @export var jump_velocity := 4.5
 @export var mouse_sensitivity := 0.0025
+@export var weapon_damage := 35.0
+@export var weapon_range := 85.0
+@export var weapon_fire_interval := 0.18
 
 @onready var pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/CameraArm
@@ -36,10 +39,12 @@ var mobile_controls_ref: OverdriveMobileControls
 var interaction_scan_timer := 0.0
 var left_arm: Node3D
 var right_arm: Node3D
+var _weapon_cooldown := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
 	_load_progress()
+	_ensure_fire_input()
 	_restore_saved_pets()
 	_apply_camera_visibility()
 	if not OS.has_feature("mobile"):
@@ -58,6 +63,8 @@ func _add_mobile_controls() -> void:
 	controls.camera_pressed.connect(toggle_camera)
 	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
 	controls.interact_pressed.connect(_try_interact)
+	controls.shoot_pressed.connect(fire_weapon)
+	controls.set_weapon_available(not equipped_weapon.is_empty())
 
 func _on_mobile_look(delta: Vector2) -> void:
 	if current_vehicle != null and current_vehicle.driver == self:
@@ -251,6 +258,7 @@ func _try_interact() -> void:
 		target.interact(self)
 
 func _process(delta: float) -> void:
+	_weapon_cooldown = maxf(0.0, _weapon_cooldown - delta)
 	var desired_distance: float = 0.08 if first_person else [0.08, 2.6, 5.0, 8.5][camera_mode]
 	if is_in_elevator and not first_person:
 		desired_distance = 0.85
@@ -275,7 +283,74 @@ func _process(delta: float) -> void:
 			caption = str(target.get_prompt()).to_upper()
 	mobile_controls_ref.set_interaction_prompt(caption)
 
+	
+func _ensure_fire_input() -> void:
+	if not InputMap.has_action("fire_weapon"):
+		InputMap.add_action("fire_weapon")
+		var mouse_fire := InputEventMouseButton.new()
+		mouse_fire.button_index = MOUSE_BUTTON_LEFT
+		InputMap.action_add_event("fire_weapon", mouse_fire)
+
+func fire_weapon() -> void:
+	if equipped_weapon.is_empty() or not inventory.has(equipped_weapon):
+		show_interaction_message("No weapon equipped")
+		return
+	if _weapon_cooldown > 0.0 or current_vehicle != null or is_sitting or is_lying or is_in_elevator:
+		return
+	_weapon_cooldown = weapon_fire_interval
+	var ray_origin := camera.global_position
+	var ray_direction := -camera.global_transform.basis.z
+	var ray_end := ray_origin + ray_direction * weapon_range
+	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
+	query.exclude = [self]
+	query.collide_with_bodies = true
+	query.collide_with_areas = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var impact := ray_end
+	if not hit.is_empty():
+		impact = hit.get("position", ray_end)
+		var target := hit.get("collider") as Node
+		while target != null and not target.is_in_group("pedestrians"):
+			target = target.get_parent()
+		if target != null and target.has_method("apply_damage"):
+			target.call("apply_damage", weapon_damage, impact, false)
+			show_interaction_message("Hit confirmed")
+		else:
+			show_interaction_message("Shot fired")
+	else:
+		show_interaction_message("Shot fired")
+	_create_shot_tracer(ray_origin, impact)
+	if right_arm != null:
+		var recoil := create_tween()
+		recoil.tween_property(right_arm, "rotation", Vector3(-0.16, 0.0, 0.0), 0.05)
+		recoil.tween_property(right_arm, "rotation", Vector3.ZERO, 0.12)
+
+func _create_shot_tracer(start: Vector3, finish: Vector3) -> void:
+	var tracer := MeshInstance3D.new()
+	tracer.name = "ShotTracer"
+	var line := ImmediateMesh.new()
+	line.surface_begin(Mesh.PRIMITIVE_LINES)
+	line.surface_set_color(Color(1.0, 0.78, 0.34, 0.9))
+	line.surface_add_vertex(start)
+	line.surface_add_vertex(finish)
+	line.surface_end()
+	tracer.mesh = line
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(1.0, 0.78, 0.34)
+	material.no_depth_test = true
+	tracer.material_override = material
+	get_tree().current_scene.add_child(tracer)
+	_remove_shot_tracer_later(tracer)
+
+func _remove_shot_tracer_later(tracer: MeshInstance3D) -> void:
+	await get_tree().create_timer(0.07).timeout
+	if is_instance_valid(tracer):
+		tracer.queue_free()
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("fire_weapon"):
+		fire_weapon()
 	if event.is_action_pressed("interact"):
 		_try_interact()
 	if event.is_action_pressed("toggle_camera"):
@@ -364,6 +439,8 @@ func add_weapon(weapon: String) -> void:
 		inventory.append(weapon)
 	equipped_weapon = weapon
 	_save_progress()
+	if mobile_controls_ref != null:
+		mobile_controls_ref.set_weapon_available(true)
 
 func _load_progress() -> void:
 	var config := ConfigFile.new()
