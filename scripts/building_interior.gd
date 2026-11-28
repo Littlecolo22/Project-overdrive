@@ -2,7 +2,6 @@ extends Area3D
 class_name OverdriveBuildingEntry
 
 @export var building_name := "Building"
-@export var building_name := "Building"
 @export var building_height := 20.0
 @export var building_width := 54.0
 @export var building_depth := 44.0
