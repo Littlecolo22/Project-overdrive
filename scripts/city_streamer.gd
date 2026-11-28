@@ -64,6 +64,10 @@ func _refresh_chunks(force: bool) -> void:
 			loaded_chunks.erase(key)
 
 func _build_chunk(key: Vector2i) -> Node3D:
+	# Use a tiny spawn scene for the first frame. The detailed city is streamed
+	# only after the player has a visible, walkable starting area.
+	if startup_center_only:
+		return _build_spawn_chunk(key)
 	var chunk := Node3D.new()
 	chunk.name = "DistrictChunk_%d_%d" % [key.x, key.y]
 	chunk.position = Vector3(float(key.x) * chunk_size, 0.0, float(key.y) * chunk_size)
@@ -111,6 +115,66 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	_add_landmarks(chunk, key)
 	_add_subway_entrances(chunk, key)
 	_spawn_chunk_animals(chunk, rng)
+	return chunk
+
+func _build_spawn_chunk(key: Vector2i) -> Node3D:
+	var chunk := Node3D.new()
+	chunk.name = "SpawnDistrict"
+	chunk.position = Vector3(float(key.x) * chunk_size, 0.0, float(key.y) * chunk_size)
+	add_child(chunk)
+
+	var road_material := StandardMaterial3D.new()
+	road_material.albedo_color = Color("#252a30")
+	road_material.roughness = 1.0
+	var sidewalk_material := StandardMaterial3D.new()
+	sidewalk_material.albedo_color = Color("#777d80")
+	var building_material := StandardMaterial3D.new()
+	building_material.albedo_color = Color("#687985")
+	building_material.roughness = 0.9
+
+	# One crossing road and simple sidewalks; no distant props, collision meshes,
+	# windows, wildlife, water shaders or procedural trees during first entry.
+	var road_x := MeshInstance3D.new()
+	var road_x_mesh := BoxMesh.new()
+	road_x_mesh.size = Vector3(chunk_size, 0.12, 15.0)
+	road_x.mesh = road_x_mesh
+	road_x.position = Vector3(chunk_size * 0.5, 0.02, chunk_size * 0.5)
+	road_x.material_override = road_material
+	chunk.add_child(road_x)
+
+	var road_z := MeshInstance3D.new()
+	var road_z_mesh := BoxMesh.new()
+	road_z_mesh.size = Vector3(15.0, 0.12, chunk_size)
+	road_z.mesh = road_z_mesh
+	road_z.position = Vector3(chunk_size * 0.5, 0.02, chunk_size * 0.5)
+	road_z.material_override = road_material
+	chunk.add_child(road_z)
+
+	for side in [-1.0, 1.0]:
+		var sidewalk := MeshInstance3D.new()
+		var sidewalk_mesh := BoxMesh.new()
+		sidewalk_mesh.size = Vector3(3.2, 0.16, chunk_size)
+		sidewalk.mesh = sidewalk_mesh
+		sidewalk.position = Vector3(chunk_size * 0.5 + side * 10.0, 0.1, chunk_size * 0.5)
+		sidewalk.material_override = sidewalk_material
+		chunk.add_child(sidewalk)
+
+	# Four low-cost building silhouettes make the spawn area immediately readable.
+	var positions := [
+		Vector3(88.0, 10.0, 88.0),
+		Vector3(424.0, 14.0, 88.0),
+		Vector3(88.0, 12.0, 424.0),
+		Vector3(424.0, 9.0, 424.0)
+	]
+	for i in range(positions.size()):
+		var building := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(58.0, positions[i].y * 2.0, 58.0)
+		building.mesh = mesh
+		building.position = Vector3(positions[i].x, positions[i].y, positions[i].z)
+		building.material_override = building_material
+		chunk.add_child(building)
+
 	return chunk
 
 func _is_outer_land(position: Vector3) -> bool:
