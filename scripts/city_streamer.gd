@@ -246,6 +246,54 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 				else: dark_transforms.append(tr_side)
 	_add_window_multimesh(building,window_width,window_height,dark_transforms,glass)
 	_add_window_multimesh(building,window_width,window_height,lit_transforms,lit_glass)
+	# Distinct skyline silhouettes: art-deco crowns for towers and rooftop water tanks for low-rise blocks.
+	if dimensions.y > 72.0 and rng.randf() < 0.72:
+		var crown_material := StandardMaterial3D.new()
+		crown_material.albedo_color = Color("#b79a68")
+		crown_material.metallic = 0.48
+		crown_material.roughness = 0.32
+		for tier in range(3):
+			var tier_mesh := BoxMesh.new()
+			tier_mesh.size = Vector3(dimensions.x * (0.78 - float(tier) * 0.16), 2.2, dimensions.z * (0.78 - float(tier) * 0.16))
+			var tier_visual := MeshInstance3D.new()
+			tier_visual.mesh = tier_mesh
+			tier_visual.position = Vector3(0.0, dimensions.y * 0.5 + 1.1 + float(tier) * 2.15, 0.0)
+			tier_visual.material_override = crown_material
+			building.add_child(tier_visual)
+		var spire := MeshInstance3D.new()
+		var spire_mesh := CylinderMesh.new()
+		spire_mesh.top_radius = 0.08
+		spire_mesh.bottom_radius = 0.42
+		spire_mesh.height = 10.0
+		spire.mesh = spire_mesh
+		spire.position = Vector3(0.0, dimensions.y * 0.5 + 9.0, 0.0)
+		spire.material_override = crown_material
+		building.add_child(spire)
+	elif dimensions.y < 34.0 and rng.randf() < 0.38:
+		var tank_group := Node3D.new()
+		tank_group.name = "RooftopWaterTank"
+		tank_group.position = Vector3(rng.randf_range(-dimensions.x * 0.2, dimensions.x * 0.2), dimensions.y * 0.5 + 2.0, rng.randf_range(-dimensions.z * 0.2, dimensions.z * 0.2))
+		var tank_material := StandardMaterial3D.new()
+		tank_material.albedo_color = Color("#79583e")
+		tank_material.roughness = 0.9
+		var tank := MeshInstance3D.new()
+		var tank_mesh := CylinderMesh.new()
+		tank_mesh.top_radius = 2.1
+		tank_mesh.bottom_radius = 2.1
+		tank_mesh.height = 4.2
+		tank.mesh = tank_mesh
+		tank.material_override = tank_material
+		tank_group.add_child(tank)
+		var tank_cap := MeshInstance3D.new()
+		var cap_mesh := CylinderMesh.new()
+		cap_mesh.top_radius = 0.0
+		cap_mesh.bottom_radius = 2.2
+		cap_mesh.height = 0.75
+		tank_cap.mesh = cap_mesh
+		tank_cap.position.y = 2.45
+		tank_cap.material_override = tank_material
+		tank_group.add_child(tank_cap)
+		building.add_child(tank_group)
 	# Continuous roof cornice and visible mechanical equipment for silhouette variety.
 	var roof_trim := MeshInstance3D.new()
 	var trim_mesh := BoxMesh.new()
