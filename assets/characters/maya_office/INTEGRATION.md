@@ -1,0 +1,1 @@
+The Maya's Office character models are now stored in `models/`. The office worker and pedestrian scripts load the models directly from these project-relative paths. The player's own avatar remains controlled by the separate character-creator system.
