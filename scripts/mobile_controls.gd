@@ -6,6 +6,7 @@ signal look_changed(delta: Vector2)
 signal jump_pressed
 signal camera_pressed
 signal sprint_changed(enabled: bool)
+signal interact_pressed
 
 var joystick_touch := -1
 var look_touch := -1
@@ -15,8 +16,10 @@ var sprint_enabled := false
 var jump_button: Button
 var camera_button: Button
 var sprint_button: Button
+var interact_button: Button
 
 func _ready() -> void:
+	add_to_group("mobile_controls")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not OS.has_feature("mobile"):
@@ -25,6 +28,8 @@ func _ready() -> void:
 	jump_button.pressed.connect(func(): jump_pressed.emit())
 	camera_button = _make_button("CAM", Vector2(0.88, 0.61), Vector2(94, 52))
 	camera_button.pressed.connect(func(): camera_pressed.emit())
+	interact_button = _make_button("ENTER / EXIT", Vector2(0.73, 0.65), Vector2(116, 48))
+	interact_button.pressed.connect(func(): interact_pressed.emit())
 	sprint_button = _make_button("SPRINT", Vector2(0.73, 0.82), Vector2(104, 52))
 	sprint_button.toggle_mode = true
 	sprint_button.toggled.connect(func(enabled: bool):
