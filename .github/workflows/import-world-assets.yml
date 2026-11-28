@@ -1,0 +1,109 @@
+name: Import world asset packs
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_animals:
+        description: Import rigged cats, dogs, and birds
+        type: boolean
+        default: true
+      include_vehicles:
+        description: Import realistic vehicle models
+        type: boolean
+        default: true
+      include_props:
+        description: Import hand tools and workshop props
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: world-asset-imports
+  cancel-in-progress: false
+
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out import branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/world-asset-imports
+          lfs: false
+
+      - name: Download and stage licensed GLB packs
+        env:
+          INCLUDE_ANIMALS: ${{ inputs.include_animals }}
+          INCLUDE_VEHICLES: ${{ inputs.include_vehicles }}
+          INCLUDE_PROPS: ${{ inputs.include_props }}
+        run: |
+          set -euo pipefail
+          mkdir -p assets/characters/animals/cats assets/characters/animals/dogs assets/characters/animals/birds assets/vehicles/cars assets/props/tools
+          mkdir -p /tmp/overdrive-packs
+          fetch_pack() {
+            local url="$1" target="$2" label="$3"
+            local zip="/tmp/overdrive-packs/${label}.zip"
+            local unpack="/tmp/overdrive-packs/${label}"
+            echo "Downloading ${label}"
+            curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 30 "$url" -o "$zip"
+            mkdir -p "$unpack"
+            unzip -q "$zip" -d "$unpack"
+            find "$unpack" -type f -iname '*.glb' -print0 | while IFS= read -r -d '' file; do
+              name="$(basename "$file")"
+              if [ -e "$target/$name" ]; then
+                name="${label}_$name"
+              fi
+              cp "$file" "$target/$name"
+            done
+            find "$unpack" -type f \( -iname 'credits.txt' -o -iname 'readme*' -o -iname '*license*' \) -exec cp {} "assets/attribution/${label}-{}" \; || true
+          }
+
+          mkdir -p assets/attribution
+          if [ "$INCLUDE_ANIMALS" = "true" ]; then
+            fetch_pack "https://vinish-models.pages.dev/cats/cats-part-1.zip" assets/characters/animals/cats cats-part1
+            fetch_pack "https://vinish-models.pages.dev/cats/cats-part-2.zip" assets/characters/animals/cats cats-part2
+            fetch_pack "https://vinish-models.pages.dev/dogs/dogs-part-1.zip" assets/characters/animals/dogs dogs-part1
+            fetch_pack "https://vinish-models.pages.dev/dogs/dogs-part-2.zip" assets/characters/animals/dogs dogs-part2
+            fetch_pack "https://vinish-models.pages.dev/birds/birds.zip" assets/characters/animals/birds birds
+          fi
+          if [ "$INCLUDE_VEHICLES" = "true" ]; then
+            fetch_pack "https://models.vinish.dev/realistic-cars/realistic-cars-part-1.zip" assets/vehicles/cars cars-part1
+          fi
+          if [ "$INCLUDE_PROPS" = "true" ]; then
+            fetch_pack "https://vinish-models.pages.dev/hand-tools/hand-tools.zip" assets/props/tools hand-tools
+          fi
+
+          count="$(find assets -type f -iname '*.glb' | wc -l)"
+          size="$(du -sh assets | cut -f1)"
+          echo "Imported GLB count: $count"
+          echo "Asset folder size: $size"
+          test "$count" -gt 0
+          find assets -type f -iname '*.glb' -printf '%p %k KB\n' | sort > /tmp/imported-assets.txt
+
+      - name: Record attribution and imported inventory
+        run: |
+          cat > assets/attribution/IMPORTED_ASSETS.md <<'EOF'
+          # Imported world assets
+
+          Initial curated import source: Vinish.dev, Creative Commons Attribution 4.0 (CC BY 4.0).
+          Credit: "3D models by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0."
+          Commercial use and modifications are permitted when attribution is retained.
+          Original GLB files embed asset copyright metadata; keep this file with the assets.
+          Imported packs: rigged cats (parts 1–2), rigged dogs (parts 1–2), rigged birds, realistic cars (part 1), and hand tools.
+          Validate every model in Godot 4, check scale/orientation/materials/animation names, and create mobile LODs before enabling in streamed world scenes.
+          EOF
+          find assets -type f -iname '*.glb' -printf '%p\n' | sort > assets/attribution/IMPORTED_GLBS.txt
+
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if git diff --cached --quiet; then
+            echo "No new assets to commit."
+          else
+            git commit -m "Import initial licensed world asset packs"
+            git push origin HEAD:feature/world-asset-imports
+          fi
