@@ -89,7 +89,7 @@ func _add_floor_lighting(floor_index: int, floor_y: float) -> void:
 			light.light_energy = 1.25
 			light.omni_range = 19.0
 			light.shadow_enabled = false
-		interior.add_child(light)
+				interior.add_child(light)
 
 func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Material) -> void:
 	var x := -building_width * 0.5 + 4.0
