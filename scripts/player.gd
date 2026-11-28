@@ -27,6 +27,8 @@ var cash_balance := 0
 var inventory: Array[String] = []
 var equipped_weapon := ""
 var interaction_label: Label3D
+var mobile_controls_ref: OverdriveMobileControls
+var interaction_scan_timer := 0.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -37,6 +39,7 @@ func _ready() -> void:
 
 func _add_mobile_controls() -> void:
 	var controls: OverdriveMobileControls = MOBILE_CONTROLS.new()
+	mobile_controls_ref = controls
 	controls.name = "MobileControls"
 	get_tree().root.call_deferred("add_child", controls)
 	controls.move_changed.connect(func(value: Vector2): mobile_move = value)
