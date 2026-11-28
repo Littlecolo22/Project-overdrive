@@ -34,6 +34,7 @@ var right_arm: Node3D
 
 func _ready() -> void:
 	add_to_group("player")
+	_load_progress()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
@@ -291,13 +292,39 @@ func stand_up() -> void:
 	show_interaction_message("Standing")
 
 func add_cash(amount: int) -> void:
-	cash_balance += amount
+	cash_balance = maxi(0, cash_balance + amount)
+	_save_progress()
 	show_interaction_message("Cash: $%d" % cash_balance)
 
 func add_weapon(weapon: String) -> void:
 	if not inventory.has(weapon):
 		inventory.append(weapon)
 	equipped_weapon = weapon
+	_save_progress()
+
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	if config.load("user://progress.cfg") != OK:
+		return
+	cash_balance = maxi(0, int(config.get_value("progress", "cash", 0)))
+	var saved_inventory: Array = config.get_value("progress", "inventory", [])
+	inventory.clear()
+	for item in saved_inventory:
+		var item_name := str(item)
+		if not inventory.has(item_name):
+			inventory.append(item_name)
+	equipped_weapon = str(config.get_value("progress", "equipped_weapon", ""))
+	if not inventory.has(equipped_weapon):
+		equipped_weapon = inventory[0] if not inventory.is_empty() else ""
+
+func _save_progress() -> void:
+	var config := ConfigFile.new()
+	config.set_value("progress", "cash", cash_balance)
+	config.set_value("progress", "inventory", inventory)
+	config.set_value("progress", "equipped_weapon", equipped_weapon)
+	var error := config.save("user://progress.cfg")
+	if error != OK:
+		push_warning("Could not save player progress: %s" % error_string(error))
 
 func perform_gesture(gesture: String) -> void:
 	show_interaction_message("Gesture: " + gesture.replace("_", " ").capitalize())
