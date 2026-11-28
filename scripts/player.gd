@@ -21,6 +21,7 @@ var mobile_sprinting := false
 var mobile_jump_requested := false
 var mobile_look_sensitivity := 0.004
 var details_root: Node3D
+var current_vehicle: OverdriveVehicle
 
 func _ready() -> void:
 	add_to_group("player")
@@ -38,8 +39,12 @@ func _add_mobile_controls() -> void:
 	controls.jump_pressed.connect(func(): mobile_jump_requested = true)
 	controls.camera_pressed.connect(toggle_camera)
 	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
+	controls.interact_pressed.connect(_try_interact)
 
 func _on_mobile_look(delta: Vector2) -> void:
+	if current_vehicle != null and current_vehicle.driver == self:
+		current_vehicle.look_around(delta)
+		return
 	rotate_y(-delta.x * mobile_look_sensitivity)
 	pivot.rotate_x(-delta.y * mobile_look_sensitivity)
 	pivot.rotation.x = clamp(pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
@@ -141,7 +146,26 @@ func _build_character_details(skin: String, hairstyle: String, hair_color: Strin
 		shoe.material_override = pants_mat
 		details_root.add_child(shoe)
 
+
+func _try_interact() -> void:
+	if current_vehicle != null:
+		current_vehicle.exit_vehicle()
+		return
+	var nearest: OverdriveVehicle
+	var nearest_distance := 4.0
+	for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+		if candidate is OverdriveVehicle:
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < nearest_distance and candidate.driver == null:
+				nearest = candidate
+				nearest_distance = distance
+	if nearest != null:
+		current_vehicle = nearest
+		nearest.enter(self)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		_try_interact()
 	if event.is_action_pressed("toggle_camera"):
 		toggle_camera()
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
