@@ -102,7 +102,7 @@ jobs:
               (ATTR / f"{slug}.md").write_text(md, encoding="utf-8")
               license_match = re.search(r"License:\s*([^\n—]+)", md)
               license_name = license_match.group(1).strip() if license_match else "See source collection metadata"
-              urls = sorted(set(re.findall(r"https://models\\.codelove\\.in/library/[^\\s)]+?\\.glb", md)))
+              urls = sorted(set(re.findall(r"https://models\.codelove\.in/library/[^\s)]+?\.glb", md)))
               if not urls:
                   raise RuntimeError(f"No GLB URLs found in collection manifest: {slug}")
               target = ROOT / target_rel / slug
