@@ -64,6 +64,7 @@ func _build_interior() -> void:
 		_solid_box(interior, Vector3(-building_width * 0.34, y + 2.1, building_depth * 0.5), Vector3(building_width * 0.32, 4.2, 0.45), wall_material)
 		_solid_box(interior, Vector3(building_width * 0.34, y + 2.1, building_depth * 0.5), Vector3(building_width * 0.32, 4.2, 0.45), wall_material)
 		_solid_box(interior, Vector3(0, y + 4.35, 0), Vector3(building_width, 0.3, building_depth), trim_material)
+		_add_floor_lighting(floor_index, y)
 		_add_elevator(floor_index, y, trim_material, glass_material)
 		if residential:
 			_add_bed(floor_index, y, wood_material, wall_material)
@@ -76,6 +77,19 @@ func _build_interior() -> void:
 	sign.position = Vector3(0, 3.2, -building_depth * 0.5 + 0.8)
 	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	interior.add_child(sign)
+
+func _add_floor_lighting(floor_index: int, floor_y: float) -> void:
+	# Interiors are generated in a separate underground space, so each floor gets its own lights.
+	for x_side in [-1.0, 1.0]:
+		for z_side in [-1.0, 1.0]:
+			var light := OmniLight3D.new()
+			light.name = "RoomLight_%d_%d_%d" % [floor_index, int(x_side), int(z_side)]
+			light.position = Vector3(x_side * building_width * 0.22, floor_y + 3.65, z_side * building_depth * 0.22)
+			light.light_color = Color("#ffe7c2")
+			light.light_energy = 1.25
+			light.omni_range = 19.0
+			light.shadow_enabled = false
+		interior.add_child(light)
 
 func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Material) -> void:
 	var x := -building_width * 0.5 + 4.0
