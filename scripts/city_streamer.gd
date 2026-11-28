@@ -388,6 +388,38 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 	sign_text.modulate = Color("#d8edf2")
 	sign_text.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	building.add_child(sign_text)
+	# Recessed shop awning with striped valance and exterior window AC units.
+	if dimensions.y < 42.0:
+		var awning_mat := StandardMaterial3D.new()
+		awning_mat.albedo_color = Color("#9b3d32") if rng.randf() < 0.5 else Color("#315c70")
+		awning_mat.roughness = 0.68
+		var awning := MeshInstance3D.new()
+		var awning_mesh := BoxMesh.new()
+		awning_mesh.size = Vector3(dimensions.x * 0.66, 0.18, 1.55)
+		awning.mesh = awning_mesh
+		awning.position = Vector3(0.0, -dimensions.y * 0.5 + 4.35, -dimensions.z * 0.5 - 0.82)
+		awning.material_override = awning_mat
+		building.add_child(awning)
+		for stripe_index in range(7):
+			var stripe := MeshInstance3D.new()
+			var stripe_mesh := BoxMesh.new()
+			stripe_mesh.size = Vector3(0.12, 0.22, 1.58)
+			stripe.mesh = stripe_mesh
+			stripe.position = awning.position + Vector3(-dimensions.x * 0.30 + float(stripe_index) * dimensions.x * 0.10, 0.0, 0.0)
+			stripe.material_override = facade_trim
+			building.add_child(stripe)
+	if dimensions.y > 14.0 and rng.randf() < 0.58:
+		var ac_material := StandardMaterial3D.new()
+		ac_material.albedo_color = Color("#aeb5b8")
+		ac_material.metallic = 0.35
+		for ac_index in range(rng.randi_range(1, 3)):
+			var ac_unit := MeshInstance3D.new()
+			var ac_mesh := BoxMesh.new()
+			ac_mesh.size = Vector3(1.5, 0.75, 0.72)
+			ac_unit.mesh = ac_mesh
+			ac_unit.position = Vector3(rng.randf_range(-dimensions.x * 0.3, dimensions.x * 0.3), rng.randf_range(-dimensions.y * 0.25, dimensions.y * 0.28), -dimensions.z * 0.5 - 0.42)
+			ac_unit.material_override = ac_material
+			building.add_child(ac_unit)
 	# Original modular steel fire escape on selected mid-rise facades.
 	if dimensions.y > 18.0 and rng.randf() < 0.46:
 		var escape_root := Node3D.new()
