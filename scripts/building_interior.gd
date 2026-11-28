@@ -151,6 +151,34 @@ func _add_residential_rooms(floor_index: int, floor_y: float, wood: Material, wa
 	_solid_box(interior, Vector3(bath_x, floor_y + 0.38, bath_z + 1.8), Vector3(2.4, 0.5, 2.0), glass)
 	_visual_box(interior, Vector3(bath_x + 2.4, floor_y + 0.48, bath_z + 1.0), Vector3(1.1, 0.9, 1.2), _mat(Color("#f0eee8")))
 	_visual_box(interior, Vector3(bath_x + 2.4, floor_y + 1.05, bath_z + 0.45), Vector3(1.0, 0.12, 0.65), glass)
+	# Kitchen appliances and cabinet fronts add readable close-up silhouettes.
+	var cabinet_mat := _mat(Color("#d7d0c2"))
+	var appliance_mat := _mat(Color("#8d989e"))
+	_solid_box(interior, Vector3(-building_width * 0.22, floor_y + 2.05, kitchen_z - 0.65), Vector3(9.8, 1.0, 0.55), cabinet_mat)
+	for cabinet_index in range(4):
+		var cabinet_x := -building_width * 0.22 - 3.6 + float(cabinet_index) * 2.4
+		_visual_box(interior, Vector3(cabinet_x, floor_y + 2.05, kitchen_z - 0.35), Vector3(2.25, 0.88, 0.06), wood)
+		_visual_box(interior, Vector3(cabinet_x + 0.82, floor_y + 2.05, kitchen_z - 0.29), Vector3(0.06, 0.20, 0.035), _mat(Color("#b8c0c5")))
+	_solid_box(interior, Vector3(-building_width * 0.22 + 3.0, floor_y + 0.58, kitchen_z + 0.2), Vector3(2.0, 1.15, 1.8), appliance_mat)
+	_visual_box(interior, Vector3(-building_width * 0.22 + 3.0, floor_y + 1.18, kitchen_z + 0.2), Vector3(1.85, 0.08, 1.7), _mat(Color("#272d32")))
+	for burner_x in [-0.55, 0.55]:
+		for burner_z in [-0.42, 0.42]:
+			var burner := MeshInstance3D.new()
+			var burner_mesh := CylinderMesh.new()
+			burner_mesh.top_radius = 0.16
+			burner_mesh.bottom_radius = 0.16
+			burner_mesh.height = 0.035
+			burner.mesh = burner_mesh
+			burner.position = Vector3(-building_width * 0.22 + 3.0 + burner_x, floor_y + 1.25, kitchen_z + 0.2 + burner_z)
+			burner.material_override = _mat(Color("#24282b"))
+			interior.add_child(burner)
+	# Small dining table and four chairs.
+	var dining := Vector3(building_width * 0.18, floor_y + 0.78, -building_depth * 0.02)
+	_solid_box(interior, dining, Vector3(3.6, 0.16, 2.4), wood)
+	for chair_x in [-2.1, 2.1]:
+		for chair_z in [-0.9, 0.9]:
+			_solid_box(interior, dining + Vector3(chair_x, -0.30, chair_z), Vector3(0.72, 0.12, 0.72), wood)
+			_solid_box(interior, dining + Vector3(chair_x, 0.20, chair_z + 0.25), Vector3(0.72, 0.75, 0.12), wood)
 	# Living-room seating and a low coffee table.
 	var lounge := Vector3(-building_width * 0.12, floor_y + 0.48, building_depth * 0.18)
 	_solid_box(interior, lounge, Vector3(6.5, 0.75, 2.0), wood)
