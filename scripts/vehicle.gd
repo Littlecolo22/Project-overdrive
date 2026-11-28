@@ -23,6 +23,21 @@ func _ready() -> void:
 		if wheel:
 			wheels.append(wheel)
 	vehicle_camera.current = false
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color("#176b91")
+	paint.metallic = 0.55
+	paint.roughness = 0.28
+	$Visual/Body.material_override = paint
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#182a38")
+	glass.metallic = 0.25
+	glass.roughness = 0.16
+	$Visual/Cabin.material_override = glass
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color("#15191d")
+	rubber.roughness = 0.92
+	for wheel in wheels:
+		wheel.material_override = rubber
 
 func can_enter(candidate: OverdrivePlayer) -> bool:
 	return driver == null and global_position.distance_to(candidate.global_position) <= 4.0
@@ -51,6 +66,7 @@ func exit_vehicle() -> void:
 	vehicle_camera.current = false
 	old_driver.camera.current = true
 	old_driver.camera.make_current()
+	old_driver.current_vehicle = null
 	current_speed = 0.0
 
 func _physics_process(delta: float) -> void:
