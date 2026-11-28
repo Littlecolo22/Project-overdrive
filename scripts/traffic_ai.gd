@@ -60,12 +60,12 @@ func _physics_process(delta: float) -> void:
 	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
 		if not signal_node is OverdriveTrafficSignal:
 			continue
-		var signal := signal_node as OverdriveTrafficSignal
-		var to_signal := signal.global_position - global_position
+		var traffic_signal := signal_node as OverdriveTrafficSignal
+		var to_signal := traffic_signal.global_position - global_position
 		var forward_distance := to_signal.dot(travel_axis)
 		var side_distance := absf(to_signal.cross(travel_axis).y)
 		if forward_distance > 0.0 and forward_distance < 13.0 and side_distance < 7.0:
-			if not signal.is_green_for(travel_axis):
+			if not traffic_signal.is_green_for(travel_axis):
 				allowed_speed = 0.0
 			break
 
