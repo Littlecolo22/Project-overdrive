@@ -142,6 +142,52 @@ func _add_chunk_roads(chunk: Node3D) -> void:
 		east_west.material_override = road_material
 		chunk.add_child(east_west)
 
+	_add_street_tree_rows(chunk, first_x, last_x, first_z, last_z)
+
+func _add_street_tree_rows(chunk: Node3D, first_x: int, last_x: int, first_z: int, last_z: int) -> void:
+	# Street trees are rooted on the verge, outside the sidewalk and clear of traffic lanes.
+	for road_index in range(first_x, last_x + 1):
+		var road_x := float(road_index) * 160.0 - chunk.position.x
+		for side in [-1.0, 1.0]:
+			for step in range(1, 4):
+				var local_z := float(step) * 128.0
+				_add_tree(chunk, Vector3(road_x + side * 16.0, 0.0, local_z), 0.82 + float((road_index + step) % 3) * 0.12)
+	for road_index in range(first_z, last_z + 1):
+		var road_z := float(road_index) * 160.0 - chunk.position.z
+		for side in [-1.0, 1.0]:
+			for step in range(1, 4):
+				var local_x := float(step) * 128.0
+				_add_tree(chunk, Vector3(local_x, 0.0, road_z + side * 16.0), 0.88 + float((road_index + step) % 2) * 0.14)
+
+func _add_tree(parent: Node3D, ground_position: Vector3, scale_factor: float = 1.0) -> void:
+	var tree := Node3D.new()
+	tree.position = ground_position
+	tree.scale = Vector3.ONE * scale_factor
+	var trunk_material := StandardMaterial3D.new()
+	trunk_material.albedo_color = Color("#59432e")
+	trunk_material.roughness = 1.0
+	var leaf_material := StandardMaterial3D.new()
+	leaf_material.albedo_color = Color("#315d3b")
+	leaf_material.roughness = 1.0
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.22
+	trunk_mesh.bottom_radius = 0.34
+	trunk_mesh.height = 3.8
+	trunk.mesh = trunk_mesh
+	trunk.position.y = 1.9
+	trunk.material_override = trunk_material
+	tree.add_child(trunk)
+	var crown := MeshInstance3D.new()
+	var crown_mesh := SphereMesh.new()
+	crown_mesh.radius = 2.15
+	crown_mesh.height = 4.3
+	crown.mesh = crown_mesh
+	crown.position.y = 4.5
+	crown.material_override = leaf_material
+	tree.add_child(crown)
+	parent.add_child(tree)
+
 func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material, rng: RandomNumberGenerator) -> void:
 	var building := StaticBody3D.new()
 	building.name = "BuildingShell"
@@ -231,6 +277,37 @@ func _add_park_lot(parent: Node3D, center: Vector3, rng: RandomNumberGenerator, 
 		crown.material_override = leaf_material
 		tree.add_child(crown)
 		parent.add_child(tree)
+
+	# Add a winding footpath, seating and low shrubs so park lots read as public green space.
+	var path_material := StandardMaterial3D.new()
+	path_material.albedo_color = Color("#b6b09a")
+	var path := MeshInstance3D.new()
+	var path_mesh := BoxMesh.new()
+	path_mesh.size = Vector3(3.0, 0.08, 70.0)
+	path.mesh = path_mesh
+	path.position = center + Vector3(0.0, 0.2, 0.0)
+	path.material_override = path_material
+	parent.add_child(path)
+	var bench_material := StandardMaterial3D.new()
+	bench_material.albedo_color = Color("#76553a")
+	for bench_side in [-1.0, 1.0]:
+		var bench := MeshInstance3D.new()
+		var bench_mesh := BoxMesh.new()
+		bench_mesh.size = Vector3(2.6, 0.35, 0.65)
+		bench.mesh = bench_mesh
+		bench.position = center + Vector3(bench_side * 13.0, 0.75, 0.0)
+		bench.material_override = bench_material
+		parent.add_child(bench)
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.albedo_color = Color("#527447")
+	for shrub_index in range(8):
+		var shrub := MeshInstance3D.new()
+		var shrub_mesh := SphereMesh.new()
+		shrub_mesh.radius = rng.randf_range(0.65, 1.15)
+		shrub.mesh = shrub_mesh
+		shrub.position = center + Vector3(rng.randf_range(-36.0, 36.0), 0.7, rng.randf_range(-36.0, 36.0))
+		shrub.material_override = shrub_material
+		parent.add_child(shrub)
 
 func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 	var chunk_left := float(key.x) * chunk_size
