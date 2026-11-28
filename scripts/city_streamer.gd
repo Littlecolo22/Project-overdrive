@@ -13,6 +13,7 @@ var focus: Node3D
 var loaded_chunks: Dictionary = {}
 var pending_chunks: Array[Vector2i] = []
 var last_center := Vector2i(999999, 999999)
+var startup_center_only := true
 
 func set_focus(target: Node3D) -> void:
 	focus = target
@@ -29,6 +30,11 @@ func _process(_delta: float) -> void:
 		var key: Vector2i = pending_chunks.pop_front()
 		if not loaded_chunks.has(key):
 			loaded_chunks[key] = _build_chunk(key)
+			# Make the spawn district playable first. Expand the surrounding city
+			# only after its first chunk exists, one chunk per frame thereafter.
+			if startup_center_only:
+				startup_center_only = false
+				_refresh_chunks(true)
 
 func _chunk_at(position: Vector3) -> Vector2i:
 	return Vector2i(floori(position.x / chunk_size), floori(position.z / chunk_size))
@@ -42,8 +48,9 @@ func _refresh_chunks(force: bool) -> void:
 	last_center = center
 	var needed: Dictionary = {}
 	pending_chunks.clear()
-	for x in range(center.x - load_radius, center.x + load_radius + 1):
-		for z in range(center.y - load_radius, center.y + load_radius + 1):
+	var active_radius := 0 if startup_center_only else load_radius
+	for x in range(center.x - active_radius, center.x + active_radius + 1):
+		for z in range(center.y - active_radius, center.y + active_radius + 1):
 			if absf(float(x) * chunk_size) > world_half_extent or absf(float(z) * chunk_size) > world_half_extent:
 				continue
 			var key := Vector2i(x, z)
