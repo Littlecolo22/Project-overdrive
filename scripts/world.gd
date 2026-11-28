@@ -276,6 +276,7 @@ func _spawn_interaction_demo() -> void:
 	_add_interactable("ShopChair", "seat", Vector3(-2.0, 0.55, 17.5), Vector3(0.9, 1.1, 0.9), Color("#3e6d82"))
 	_add_interactable("ShopCouch", "seat", Vector3(2.1, 0.55, 17.5), Vector3(2.0, 1.0, 0.9), Color("#5c536f"))
 	_add_interactable("CashRegister", "cash_register", Vector3(-2.4, 1.0, 21.0), Vector3(0.65, 0.45, 0.55), Color("#252c32"))
+	_add_interactable("ShopComputer", "computer", Vector3(1.4, 1.15, 21.0), Vector3(0.85, 0.7, 0.18), Color("#303a43"))
 	_add_interactable("RiflePickup", "weapon_pickup", Vector3(2.2, 0.35, 21.0), Vector3(0.95, 0.18, 0.22), Color("#303a32"))
 	_add_interactable("HandshakePoint", "handshake", Vector3(0, 0.1, 15.0), Vector3(0.6, 1.8, 0.6), Color("#b17b51"))
 
@@ -298,6 +299,19 @@ func _add_interactable(node_name: String, kind: String, location: Vector3, dimen
 	material.roughness = 0.72
 	visual.material_override = material
 	item.add_child(visual)
+	if kind == "computer":
+		var screen := MeshInstance3D.new()
+		var screen_mesh := BoxMesh.new()
+		screen_mesh.size = Vector3(dimensions.x * 0.82, dimensions.y * 0.62, 0.045)
+		screen.mesh = screen_mesh
+		screen.position = Vector3(0.0, 0.04, -dimensions.z * 0.58)
+		var screen_material := StandardMaterial3D.new()
+		screen_material.albedo_color = Color("#173d53")
+		screen_material.emission_enabled = true
+		screen_material.emission = Color("#0b2940")
+		screen_material.emission_energy_multiplier = 0.65
+		screen.material_override = screen_material
+		visual.add_child(screen)
 	if kind == "door":
 		var handle := MeshInstance3D.new()
 		var handle_mesh := SphereMesh.new()
