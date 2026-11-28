@@ -9,6 +9,8 @@ var speed := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var body_mesh: MeshInstance3D
 var braking_for_crossing := false
+var stop_waits: Dictionary = {}
+var completed_stops: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("traffic_vehicles")
@@ -28,6 +30,24 @@ func _physics_process(delta: float) -> void:
 		var lateral := absf(relative.cross(travel_axis).y)
 		if ahead > 0.0 and ahead < 9.0 and lateral < 2.2:
 			allowed_speed = minf(allowed_speed, maxf(0.0, (ahead - 3.2) * 1.2))
+	# Stop completely at posted stop signs, then wait before proceeding.
+	for sign_node in get_tree().get_nodes_in_group("stop_signs"):
+		var sign_id := sign_node.get_instance_id()
+		if completed_stops.has(sign_id):
+			continue
+		var sign_delta: Vector3 = sign_node.global_position - global_position
+		var sign_ahead := sign_delta.dot(travel_axis)
+		var sign_side := absf(sign_delta.cross(travel_axis).y)
+		if sign_ahead > 0.4 and sign_ahead < 10.0 and sign_side < 3.5:
+			if speed <= 0.35:
+				stop_waits[sign_id] = float(stop_waits.get(sign_id, 0.0)) + delta
+				if float(stop_waits[sign_id]) >= 1.8:
+					completed_stops[sign_id] = true
+				else:
+					allowed_speed = 0.0
+			else:
+				allowed_speed = 0.0
+			break
 	# Yield to pedestrians entering the marked crossing area.
 	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
 		var relative: Vector3 = pedestrian.global_position - global_position
