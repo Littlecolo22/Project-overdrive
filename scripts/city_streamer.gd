@@ -264,6 +264,7 @@ uniform vec4 crest_color : source_color = vec4(0.58, 0.78, 0.76, 1.0);
 uniform float wave_scale = 0.055;
 uniform float wave_height = 0.22;
 uniform float wave_speed = 0.8;
+uniform float river_mode = 0.0;
 varying vec3 world_position;
 void vertex() {
 	vec3 p = VERTEX;
@@ -280,6 +281,10 @@ void fragment() {
 	float crest = smoothstep(0.78, 0.98, ripple);
 	ALBEDO = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.12, 0.88, ripple));
 	ALBEDO = mix(ALBEDO, crest_color.rgb, crest * 0.22);
+	float river_distance = abs(world_position.x - (850.0 + sin(world_position.z * 0.00038) * 4300.0));
+	float foam_edge = smoothstep(9.0, 11.0, river_distance) * (1.0 - smoothstep(11.2, 13.0, river_distance));
+	float foam_motion = 0.65 + 0.35 * sin(world_position.z * 0.24 + TIME * 2.2);
+	ALBEDO = mix(ALBEDO, crest_color.rgb, foam_edge * river_mode * foam_motion * 0.82);
 	ROUGHNESS = 0.16;
 	METALLIC = 0.08;
 	SPECULAR = 0.82;
@@ -306,6 +311,7 @@ void fragment() {
 func _add_rural_river(chunk: Node3D) -> void:
 	# A continuous freshwater channel threads through the rolling countryside.
 	var material := _make_water_material(false)
+	material.set_shader_parameter("river_mode", 1.0)
 	var segment_length := 42.0
 	for segment_index in range(12):
 		var z := 21.0 + float(segment_index) * segment_length
