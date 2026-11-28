@@ -4,6 +4,14 @@ class_name OverdriveAnimal
 @export_enum("bird", "cat", "dog") var species := "dog"
 @export var pet_name := ""
 @export var wander_radius := 7.0
+## Optional imported GLB scene. Empty keeps the procedural fallback.
+@export var rigged_model_scene: PackedScene
+@export var rigged_idle_clip: StringName = &""
+@export var rigged_walk_clip: StringName = &""
+@export var rigged_run_clip: StringName = &""
+@export var rigged_sit_clip: StringName = &""
+@export var rigged_play_clip: StringName = &""
+@export var rigged_pet_clip: StringName = &""
 
 var is_tamed := false
 var has_been_petted := false
@@ -20,6 +28,9 @@ var body_root: Node3D
 var tail: Node3D
 var wings: Array[Node3D] = []
 var label: Label3D
+var rigged_model_root: Node3D
+var rigged_animation_player: AnimationPlayer
+var _last_rigged_clip: StringName = &""
 
 func _ready() -> void:
 	add_to_group("world_interactable")
@@ -34,6 +45,7 @@ func _ready() -> void:
 	home_position = global_position
 	roam_target = home_position
 	_build_model()
+	_load_rigged_model()
 	_update_label()
 
 func get_prompt() -> String:
@@ -115,6 +127,70 @@ func _process(delta: float) -> void:
 	else:
 		_roam_wild(delta)
 	_animate_body()
+	_update_rigged_animation()
+
+func _load_rigged_model() -> void:
+	if rigged_model_scene == null:
+		return
+	var instance := rigged_model_scene.instantiate()
+	if not (instance is Node3D):
+		push_warning("OverdriveAnimal: rigged scene root must be Node3D; using procedural fallback.")
+		instance.queue_free()
+		return
+	rigged_model_root = instance as Node3D
+	rigged_model_root.name = "RiggedAnimalModel"
+	add_child(rigged_model_root)
+	rigged_animation_player = _find_animation_player(rigged_model_root)
+	if rigged_animation_player == null:
+		push_warning("OverdriveAnimal: no AnimationPlayer found; using procedural fallback.")
+		rigged_model_root.queue_free()
+		rigged_model_root = null
+		return
+	if body_root != null:
+		body_root.visible = false
+	_play_rigged_clip(rigged_idle_clip)
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+func _update_rigged_animation() -> void:
+	if rigged_animation_player == null or not is_instance_valid(rigged_animation_player):
+		return
+	var clip := rigged_idle_clip
+	var moving := false
+	if is_sitting_pet:
+		clip = rigged_sit_clip if rigged_sit_clip != &"" else rigged_idle_clip
+	elif is_playing:
+		clip = rigged_play_clip if rigged_play_clip != &"" else rigged_run_clip
+		moving = true
+	elif is_tamed and is_instance_valid(pet_owner):
+		moving = global_position.distance_to(pet_owner.global_position) > 0.35
+	elif species == "bird":
+		moving = true
+	else:
+		moving = global_position.distance_to(roam_target) > 0.35
+	if moving:
+		clip = rigged_run_clip if is_playing and rigged_run_clip != &"" else rigged_walk_clip
+		if clip == &"":
+			clip = rigged_run_clip
+	if clip != &"":
+		_play_rigged_clip(clip)
+
+func _play_rigged_clip(clip: StringName) -> void:
+	if rigged_animation_player == null or clip == &"":
+		return
+	if not rigged_animation_player.has_animation(clip):
+		return
+	if _last_rigged_clip == clip and rigged_animation_player.is_playing():
+		return
+	_last_rigged_clip = clip
+	rigged_animation_player.play(clip, 0.18)
 
 func _follow_owner(delta: float) -> void:
 	var height := 1.65 if species == "bird" else 0.0
@@ -166,6 +242,8 @@ func _animate_body() -> void:
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
 
 func _play_reaction() -> void:
+	if rigged_animation_player != null and rigged_pet_clip != &\"\":
+		_play_rigged_clip(rigged_pet_clip)
 	if body_root == null:
 		return
 	var bounce := create_tween()
