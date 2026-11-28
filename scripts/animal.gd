@@ -23,6 +23,8 @@ var body_root: Node3D
 var tail: Node3D
 var wings: Array[Node3D] = []
 var label: Label3D
+var fetch_toy: MeshInstance3D
+var fetch_phase := 0
 
 func _ready() -> void:
 	add_to_group("world_interactable")
@@ -75,6 +77,8 @@ func interact(actor: Node) -> void:
 					is_staying = false
 					is_sitting_pet = false
 					is_playing = true
+					if species == "dog":
+						_start_fetch()
 					if actor.has_method("show_interaction_message"):
 						actor.show_interaction_message(pet_name + " wants to play")
 				4:
@@ -126,7 +130,9 @@ func _process(delta: float) -> void:
 			if is_instance_valid(pet_owner) and pet_owner.has_method("save_pet_state"):
 				pet_owner.save_pet_state(self)
 	if is_tamed and is_instance_valid(pet_owner):
-		if not is_staying:
+		if is_playing and species == "dog":
+			_update_fetch(delta)
+		elif not is_staying:
 			_follow_owner(delta)
 	elif species == "bird":
 		_fly_wild(delta)
@@ -147,6 +153,46 @@ func _follow_owner(delta: float) -> void:
 		global_position = global_position.move_toward(follow_target, delta * (7.0 if species == "dog" else 5.0))
 	if species != "bird" and distance > 0.25:
 		_look_at_flat(follow_target)
+
+
+func _start_fetch() -> void:
+	fetch_phase = 0
+	if fetch_toy == null:
+		fetch_toy = MeshInstance3D.new()
+		fetch_toy.name = "FetchBall"
+		var ball := SphereMesh.new()
+		ball.radius = 0.22
+		ball.height = 0.44
+		fetch_toy.mesh = ball
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color("#f0a52b")
+		material.roughness = 0.55
+		fetch_toy.material_override = material
+		get_tree().current_scene.add_child(fetch_toy)
+	fetch_toy.visible = true
+	fetch_toy.global_position = pet_owner.global_position + pet_owner.global_transform.basis * Vector3(0, 0.25, -5.0)
+
+func _update_fetch(delta: float) -> void:
+	if not is_instance_valid(pet_owner):
+		return
+	if fetch_toy == null:
+		_start_fetch()
+		return
+	var target: Vector3
+	if fetch_phase == 0:
+		target = fetch_toy.global_position
+		global_position = global_position.move_toward(target, delta * 5.0)
+		_look_at_flat(target)
+		if global_position.distance_to(target) < 0.8:
+			fetch_phase = 1
+	else:
+		target = pet_owner.global_position + pet_owner.global_transform.basis * Vector3(1.3, 0.0, 1.8)
+		global_position = global_position.move_toward(target, delta * 5.5)
+		_look_at_flat(target)
+		fetch_toy.global_position = global_position + Vector3(0, 0.35, 0)
+		if global_position.distance_to(target) < 1.2:
+			fetch_phase = 0
+			fetch_toy.global_position = pet_owner.global_position + pet_owner.global_transform.basis * Vector3(0, 0.25, -5.0)
 
 func _roam_wild(delta: float) -> void:
 	roam_clock -= delta
@@ -266,6 +312,10 @@ func _default_pet_name() -> String:
 			return "Whiskers"
 		_:
 			return "Buddy"
+
+func _exit_tree() -> void:
+	if is_instance_valid(fetch_toy):
+		fetch_toy.queue_free()
 
 func _update_label() -> void:
 	if label == null:
