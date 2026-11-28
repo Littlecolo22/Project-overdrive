@@ -26,7 +26,7 @@ func _ready() -> void:
 		visible = false
 	jump_button = _make_button("JUMP", Vector2(0.88, 0.78), Vector2(94, 58))
 	jump_button.pressed.connect(func(): jump_pressed.emit())
-	camera_button = _make_button("CAM", Vector2(0.88, 0.61), Vector2(94, 52))
+	camera_button = _make_button("VIEW: THIRD", Vector2(0.88, 0.61), Vector2(112, 52))
 	camera_button.pressed.connect(func(): camera_pressed.emit())
 	interact_button = _make_button("ENTER / EXIT", Vector2(0.73, 0.65), Vector2(116, 48))
 	interact_button.pressed.connect(func(): interact_pressed.emit())
@@ -40,6 +40,10 @@ func _ready() -> void:
 func set_interaction_prompt(caption: String) -> void:
 	if interact_button:
 		interact_button.text = caption
+
+func set_camera_prompt(caption: String) -> void:
+	if camera_button:
+		camera_button.text = caption
 
 func _make_button(caption: String, anchor: Vector2, button_size: Vector2) -> Button:
 	var button := Button.new()
