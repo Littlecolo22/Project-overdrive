@@ -1,0 +1,152 @@
+extends Area3D
+class_name OverdriveBuildingEntry
+
+@export var building_name := "Building"
+@export var building_height := 20.0
+@export var building_width := 54.0
+@export var building_depth := 44.0
+@export var residential := false
+
+var interior: Node3D
+var building_origin := Vector3.ZERO
+var outside_position := Vector3.ZERO
+var building_floors := 1
+var is_generating := false
+
+func _ready() -> void:
+	add_to_group("world_interactable")
+	monitoring = true
+	building_origin = global_position + Vector3(0.0, -60.0, 0.0)
+	outside_position = global_position + Vector3(0.0, 0.0, -2.0)
+	building_floors = clampi(int(ceil(building_height / 5.0)), 1, 8)
+
+func get_prompt() -> String:
+	return "Enter " + building_name
+
+func interact(actor: Node) -> void:
+	if actor == null or not actor is Node3D:
+		return
+	if interior == null or not is_instance_valid(interior):
+		if is_generating:
+			return
+		is_generating = true
+		_build_interior()
+		is_generating = false
+	(actor as Node3D).global_position = building_origin + Vector3(0.0, 1.1, 0.0)
+	if actor is CharacterBody3D:
+		(actor as CharacterBody3D).velocity = Vector3.ZERO
+	if actor.has_method("show_interaction_message"):
+		actor.show_interaction_message(building_name + " - Ground floor")
+
+func _build_interior() -> void:
+	interior = Node3D.new()
+	interior.name = "Interior_" + building_name.replace(" ", "_")
+	get_tree().current_scene.add_child(interior)
+	interior.global_position = building_origin
+	var floor_material := _mat(Color("#777b7d"))
+	var wall_material := _mat(Color("#c4c1b8"))
+	var trim_material := _mat(Color("#454d55"))
+	var wood_material := _mat(Color("#79563b"))
+	var glass_material := _mat(Color("#6d9bad"))
+	for floor_index in range(building_floors):
+		var y := float(floor_index) * 4.5
+		_solid_box(interior, Vector3(0, y - 0.18, 0), Vector3(building_width, 0.36, building_depth), floor_material)
+		_solid_box(interior, Vector3(0, y + 2.1, -building_depth * 0.5), Vector3(building_width, 4.2, 0.45), wall_material)
+		_solid_box(interior, Vector3(-building_width * 0.5, y + 2.1, 0), Vector3(0.45, 4.2, building_depth), wall_material)
+		_solid_box(interior, Vector3(building_width * 0.5, y + 2.1, 0), Vector3(0.45, 4.2, building_depth), wall_material)
+		# Front wall is split to leave a visible passage into the room.
+		_solid_box(interior, Vector3(-building_width * 0.34, y + 2.1, building_depth * 0.5), Vector3(building_width * 0.32, 4.2, 0.45), wall_material)
+		_solid_box(interior, Vector3(building_width * 0.34, y + 2.1, building_depth * 0.5), Vector3(building_width * 0.32, 4.2, 0.45), wall_material)
+		_solid_box(interior, Vector3(0, y + 4.35, 0), Vector3(building_width, 0.3, building_depth), trim_material)
+		_add_elevator(floor_index, y, trim_material, glass_material)
+		if residential:
+			_add_bed(floor_index, y, wood_material, wall_material)
+		else:
+			_add_furniture(floor_index, y, wood_material, glass_material)
+	_add_trigger("InteriorExit", "exit", building_origin + Vector3(0, 1.0, building_depth * 0.5 - 3.0), outside_position, 0, building_floors)
+	var sign := Label3D.new()
+	sign.text = building_name.to_upper()
+	sign.font_size = 36
+	sign.position = Vector3(0, 3.2, -building_depth * 0.5 + 0.8)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	interior.add_child(sign)
+
+func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Material) -> void:
+	var x := -building_width * 0.5 + 4.0
+	var z := -building_depth * 0.5 + 4.0
+	_solid_box(interior, Vector3(x, floor_y + 1.5, z), Vector3(3.2, 3.0, 3.2), metal)
+	_visual_box(interior, Vector3(x + 1.66, floor_y + 1.55, z), Vector3(0.08, 2.6, 2.7), glass)
+	_add_trigger("Elevator_Floor_%d" % floor_index, "elevator", building_origin + Vector3(x + 2.5, floor_y + 1.0, z + 2.6), Vector3.ZERO, floor_index, building_floors)
+
+func _add_bed(floor_index: int, floor_y: float, wood: Material, fabric: Material) -> void:
+	var center := Vector3(building_width * 0.22, floor_y + 0.45, building_depth * 0.18)
+	_solid_box(interior, center, Vector3(5.2, 0.55, 2.6), wood)
+	_visual_box(interior, center + Vector3(0, 0.36, 0), Vector3(5.0, 0.25, 2.45), fabric)
+	_visual_box(interior, center + Vector3(1.8, 0.62, 0), Vector3(1.0, 0.22, 2.2), _mat(Color("#e7e0d5")))
+	var bed := Area3D.new()
+	bed.name = "BedInteraction_Floor_%d" % floor_index
+	bed.set_script(INTERIOR_INTERACTABLE_SCRIPT)
+	bed.set("action", "bed")
+	bed.set("target_position", building_origin + Vector3(center.x - 2.0, floor_y + 0.8, center.z))
+	bed.set("floor_index", floor_index)
+	bed.position = center + Vector3(0, 0.8, 2.0)
+	_add_sphere(bed, 2.8)
+	interior.add_child(bed)
+
+func _add_furniture(floor_index: int, floor_y: float, wood: Material, glass: Material) -> void:
+	var desk_position := Vector3(building_width * 0.18, floor_y + 0.55, building_depth * 0.1)
+	_solid_box(interior, desk_position, Vector3(5.0, 0.18, 2.0), wood)
+	_visual_box(interior, desk_position + Vector3(0, 0.95, -0.55), Vector3(1.6, 1.0, 0.12), glass)
+	_solid_box(interior, Vector3(8.0, floor_y + 0.5, -7.0), Vector3(5.0, 0.25, 2.0), wood)
+
+func _add_trigger(node_name: String, action_name: String, world_position: Vector3, destination: Vector3, floor_index: int, floor_count: int) -> void:
+	var trigger := Area3D.new()
+	trigger.name = node_name
+	trigger.set_script(INTERIOR_INTERACTABLE_SCRIPT)
+	trigger.set("action", action_name)
+	trigger.set("target_position", destination)
+	trigger.set("floor_index", floor_index)
+	trigger.set("floor_count", floor_count)
+	trigger.global_position = world_position
+	_add_sphere(trigger, 3.2)
+	interior.add_child(trigger)
+
+const INTERIOR_INTERACTABLE_SCRIPT := preload("res://scripts/interior_interactable.gd")
+
+func _add_sphere(area: Area3D, radius: float) -> void:
+	var collision := CollisionShape3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = radius
+	collision.shape = sphere
+	area.add_child(collision)
+
+func _solid_box(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> void:
+	var body := StaticBody3D.new()
+	body.position = center
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	visual.mesh = mesh
+	visual.material_override = material
+	body.add_child(visual)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	parent.add_child(body)
+
+func _visual_box(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	visual.mesh = mesh
+	visual.position = center
+	visual.material_override = material
+	parent.add_child(visual)
+
+func _mat(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.82
+	return material
