@@ -270,6 +270,7 @@ func _spawn_interaction_demo() -> void:
 	shop.add_child(shop_mesh)
 	add_child(shop)
 
+	_spawn_store_clerk()
 	_add_interactable("StoreDoor", "door", Vector3(0, 1.1, 19.35), Vector3(1.1, 2.2, 0.12), Color("#5b3928"))
 	_add_interactable("ShopChair", "seat", Vector3(-2.0, 0.55, 17.5), Vector3(0.9, 1.1, 0.9), Color("#3e6d82"))
 	_add_interactable("ShopCouch", "seat", Vector3(2.1, 0.55, 17.5), Vector3(2.0, 1.0, 0.9), Color("#5c536f"))
@@ -296,4 +297,47 @@ func _add_interactable(node_name: String, kind: String, location: Vector3, dimen
 	material.roughness = 0.72
 	visual.material_override = material
 	item.add_child(visual)
+	if kind == "door":
+		var handle := MeshInstance3D.new()
+		var handle_mesh := SphereMesh.new()
+		handle_mesh.radius = 0.075
+		handle_mesh.height = 0.15
+		handle.mesh = handle_mesh
+		handle.position = Vector3(0.39, 0.0, -0.09)
+		var handle_material := StandardMaterial3D.new()
+		handle_material.albedo_color = Color("#d5b46a")
+		handle.material_override = handle_material
+		visual.add_child(handle)
 	add_child(item)
+
+func _spawn_store_clerk() -> void:
+	var clerk := CharacterBody3D.new()
+	clerk.name = "StoreClerk"
+	clerk.position = Vector3(0.0, 0.0, 14.0)
+	clerk.add_to_group("interactable_npc")
+	var body := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.34
+	body_mesh.height = 1.45
+	body.mesh = body_mesh
+	body.position.y = 0.82
+	var body_material := StandardMaterial3D.new()
+	body_material.albedo_color = Color("#405e73")
+	body.material_override = body_material
+	clerk.add_child(body)
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head_mesh.height = 0.44
+	head.mesh = head_mesh
+	head.position.y = 1.72
+	var skin_material := StandardMaterial3D.new()
+	skin_material.albedo_color = Color("#bd8b68")
+	head.material_override = skin_material
+	clerk.add_child(head)
+	var name_tag := Label3D.new()
+	name_tag.text = "STORE CLERK"
+	name_tag.position.y = 2.15
+	name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	clerk.add_child(name_tag)
+	add_child(clerk)
