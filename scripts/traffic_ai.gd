@@ -49,6 +49,10 @@ func _physics_process(delta: float) -> void:
 			else:
 				allowed_speed = 0.0
 			break
+	# Slow near active crash scenes while emergency crews work.
+	for incident in get_tree().get_nodes_in_group("road_incidents"):
+		if global_position.distance_to(incident.global_position) < 22.0:
+			allowed_speed = minf(allowed_speed, 2.0)
 	# Yield to pedestrians entering the marked crossing area.
 	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
 		var relative: Vector3 = pedestrian.global_position - global_position
