@@ -73,7 +73,7 @@ func _input(event: InputEvent) -> void:
 			if event.position.x < size.x * 0.42 and event.position.y > size.y * 0.48:
 				joystick_touch = event.index
 				_update_joystick(event.position)
-			elif event.position.x > size.x * 0.42 and event.position.y < size.y - 175:
+			elif event.position.x > size.x * 0.42 and event.position.x < size.x * 0.65 and event.position.y < size.y - 175:
 				look_touch = event.index
 		else:
 			if event.index == joystick_touch:
