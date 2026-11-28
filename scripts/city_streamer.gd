@@ -212,6 +212,34 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	if abs(key.x * 13 + key.y * 5) % 5 == 0:
 		_add_rural_farm(chunk, key, rng)
 
+	_add_rural_river(chunk)
+	# Natural muddy/sandy banks and shallow pond water.
+	if abs(key.x * 7 + key.y * 11) % 4 == 0:
+		var pond_x := rng.randf_range(115.0, 395.0)
+		var pond_z := rng.randf_range(115.0, 395.0)
+		var pond_world_x := chunk.position.x + pond_x
+		var pond_world_z := chunk.position.z + pond_z
+		var bank := MeshInstance3D.new()
+		var bank_mesh := CylinderMesh.new()
+		bank_mesh.top_radius = 28.0
+		bank_mesh.bottom_radius = 31.0
+		bank_mesh.height = 0.55
+		bank.mesh = bank_mesh
+		bank.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.2, pond_z)
+		var bank_material := StandardMaterial3D.new()
+		bank_material.albedo_color = Color("#8a805d")
+		bank.material_override = bank_material
+		chunk.add_child(bank)
+		var pond := MeshInstance3D.new()
+		var pond_mesh := CylinderMesh.new()
+		pond_mesh.top_radius = 23.0
+		pond_mesh.bottom_radius = 23.0
+		pond_mesh.height = 0.12
+		pond.mesh = pond_mesh
+		pond.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.35, pond_z)
+		pond.material_override = _make_water_material(false)
+		chunk.add_child(pond)
+
 func _make_water_material(ocean: bool) -> ShaderMaterial:
 	var shader := Shader.new()
 	shader.code = """
@@ -263,7 +291,7 @@ void fragment() {
 	return material
 
 func _add_rural_river(chunk: Node3D) -> void:
-	# A winding freshwater channel threads through the rural region.
+	# A continuous freshwater channel threads through the rolling countryside.
 	var material := _make_water_material(false)
 	var segment_length := 42.0
 	for segment_index in range(12):
@@ -286,38 +314,30 @@ func _add_rural_river(chunk: Node3D) -> void:
 		water.rotation.y = angle
 		water.material_override = material
 		chunk.add_child(water)
-
-	_add_rural_river(chunk)
-
-	# A small pond is placed in selected chunks, with a natural bank around the water.
-	if abs(key.x * 7 + key.y * 11) % 4 == 0:
-		var pond_x := rng.randf_range(115.0, 395.0)
-		var pond_z := rng.randf_range(115.0, 395.0)
-		var pond_world_x := chunk.position.x + pond_x
-		var pond_world_z := chunk.position.z + pond_z
-		var bank := MeshInstance3D.new()
-		var bank_mesh := CylinderMesh.new()
-		bank_mesh.top_radius = 28.0
-		bank_mesh.bottom_radius = 31.0
-		bank_mesh.height = 0.55
-		bank.mesh = bank_mesh
-		bank.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.2, pond_z)
-		var bank_material := StandardMaterial3D.new()
-		bank_material.albedo_color = Color("#8a805d")
-		bank.material_override = bank_material
-		chunk.add_child(bank)
-		var pond := MeshInstance3D.new()
-		var pond_mesh := CylinderMesh.new()
-		pond_mesh.top_radius = 23.0
-		pond_mesh.bottom_radius = 23.0
-		pond_mesh.height = 0.12
-		pond.mesh = pond_mesh
-		pond.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.35, pond_z)
-		var water_material := StandardMaterial3D.new()
-		water_material.albedo_color = Color("#326f87")
-		water_material.roughness = 0.22
-		pond.material_override = water_material
-		chunk.add_child(pond)
+	# A short cascade and plunge pool make selected river bends visibly change elevation.
+	if abs(chunk.position.z / chunk_size) % 6 == 0:
+		var fall_z := 252.0
+		var fall_world_z := chunk.position.z + fall_z
+		var fall_x := 850.0 + sin(fall_world_z * 0.00038) * 4300.0
+		if fall_x >= chunk.position.x and fall_x <= chunk.position.x + chunk_size:
+			var fall_y := _terrain_height(fall_x, fall_world_z) - 3.0
+			var cascade := MeshInstance3D.new()
+			var cascade_mesh := PlaneMesh.new()
+			cascade_mesh.size = Vector2(18.0, 7.0)
+			cascade.mesh = cascade_mesh
+			cascade.position = Vector3(fall_x - chunk.position.x, fall_y, fall_z)
+			cascade.rotation.x = PI * 0.5
+			cascade.material_override = material
+			chunk.add_child(cascade)
+			var pool := MeshInstance3D.new()
+			var pool_mesh := CylinderMesh.new()
+			pool_mesh.top_radius = 13.0
+			pool_mesh.bottom_radius = 13.0
+			pool_mesh.height = 0.12
+			pool.mesh = pool_mesh
+			pool.position = Vector3(fall_x - chunk.position.x, fall_y - 3.5, fall_z + 10.0)
+			pool.material_override = material
+			chunk.add_child(pool)
 
 func _add_rural_farm(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerator) -> void:
 	var center_x := 92.0 if key.x % 2 == 0 else 408.0
@@ -627,6 +647,28 @@ func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 	water.position = Vector3(-4300.0 - chunk_left, 0.03, chunk_size * 0.5)
 	water.material_override = _make_water_material(true)
 	chunk.add_child(water)
+	# Submerged shelf and pale sand strips create a readable gradual shoreline.
+	var seabed_material := StandardMaterial3D.new()
+	seabed_material.albedo_color = Color("#344c4b")
+	seabed_material.roughness = 1.0
+	var beach_material := StandardMaterial3D.new()
+	beach_material.albedo_color = Color("#c5b58b")
+	beach_material.roughness = 0.95
+	for shore_side in [-1.0, 1.0]:
+		var seabed := MeshInstance3D.new()
+		var seabed_mesh := BoxMesh.new()
+		seabed_mesh.size = Vector3(24.0, 1.0, chunk_size)
+		seabed.mesh = seabed_mesh
+		seabed.position = Vector3(-4300.0 - chunk_left + shore_side * 218.0, -3.8, chunk_size * 0.5)
+		seabed.material_override = seabed_material
+		chunk.add_child(seabed)
+		var beach := MeshInstance3D.new()
+		var beach_mesh := BoxMesh.new()
+		beach_mesh.size = Vector3(18.0, 0.35, chunk_size)
+		beach.mesh = beach_mesh
+		beach.position = Vector3(-4300.0 - chunk_left + shore_side * 238.0, 0.0, chunk_size * 0.5)
+		beach.material_override = beach_material
+		chunk.add_child(beach)
 	# Elevated cross-river road links repeat along the waterfront corridor.
 	var first_bridge := floori(chunk.position.z / 2048.0) - 1
 	var last_bridge := floori((chunk.position.z + chunk_size) / 2048.0) + 1
