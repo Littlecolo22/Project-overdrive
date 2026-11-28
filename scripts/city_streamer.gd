@@ -265,6 +265,50 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 		metal.metallic = 0.55
 		hvac.material_override = metal
 		building.add_child(hvac)
+	# Architectural render pass: pilasters, floor ledges, balcony rails and a lit storefront sign.
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("#c0b6a5")
+	stone.roughness = 0.88
+	var dark_metal := StandardMaterial3D.new()
+	dark_metal.albedo_color = Color("#343e47")
+	dark_metal.metallic = 0.62
+	dark_metal.roughness = 0.34
+	var pilaster_count := clampi(int(dimensions.x / 16.0), 2, 6)
+	for pilaster_index in range(pilaster_count + 1):
+		var px := -dimensions.x * 0.5 + float(pilaster_index) * dimensions.x / float(pilaster_count)
+		var pilaster := MeshInstance3D.new()
+		var pilaster_mesh := BoxMesh.new()
+		pilaster_mesh.size = Vector3(0.28, dimensions.y * 0.92, 0.22)
+		pilaster.mesh = pilaster_mesh
+		pilaster.position = Vector3(px, 0.0, -dimensions.z * 0.5 - 0.11)
+		pilaster.material_override = stone
+		building.add_child(pilaster)
+	for floor_index in range(1, floor_count):
+		var ledge := MeshInstance3D.new()
+		var ledge_mesh := BoxMesh.new()
+		ledge_mesh.size = Vector3(dimensions.x + 0.35, 0.16, 0.32)
+		ledge.mesh = ledge_mesh
+		ledge.position = Vector3(0.0, -dimensions.y * 0.5 + float(floor_index) * dimensions.y / float(floor_count), -dimensions.z * 0.5 - 0.12)
+		ledge.material_override = stone
+		building.add_child(ledge)
+	# A few inset balcony platforms break up otherwise flat residential towers.
+	if rng.randf() < 0.58:
+		for balcony_index in range(mini(3, floor_count - 1)):
+			var balcony_y := -dimensions.y * 0.5 + 5.0 + float(balcony_index) * maxf(8.0, dimensions.y / 4.0)
+			var balcony := MeshInstance3D.new()
+			var balcony_mesh := BoxMesh.new()
+			balcony_mesh.size = Vector3(minf(6.5, dimensions.x * 0.24), 0.22, 1.35)
+			balcony.mesh = balcony_mesh
+			balcony.position = Vector3(rng.randf_range(-dimensions.x * 0.22, dimensions.x * 0.22), balcony_y, -dimensions.z * 0.5 - 0.72)
+			balcony.material_override = dark_metal
+			building.add_child(balcony)
+			var rail := MeshInstance3D.new()
+			var rail_mesh := BoxMesh.new()
+			rail_mesh.size = Vector3(balcony_mesh.size.x, 0.85, 0.10)
+			rail.mesh = rail_mesh
+			rail.position = balcony.position + Vector3(0.0, 0.52, -0.58)
+			rail.material_override = dark_metal
+			building.add_child(rail)
 	# Shopfront glass and awning/entrance facade at street level.
 	var shop_material := StandardMaterial3D.new()
 	shop_material.albedo_color = Color("#334b58")
@@ -276,6 +320,26 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 	storefront.position = Vector3(0.0, -dimensions.y * 0.5 + 1.7, -dimensions.z * 0.5 - 0.08)
 	storefront.material_override = shop_material
 	building.add_child(storefront)
+	var sign_panel := MeshInstance3D.new()
+	var sign_mesh := BoxMesh.new()
+	sign_mesh.size = Vector3(dimensions.x * 0.42, 0.72, 0.24)
+	sign_panel.mesh = sign_mesh
+	sign_panel.position = Vector3(0.0, -dimensions.y * 0.5 + 3.35, -dimensions.z * 0.5 - 0.2)
+	var sign_material := StandardMaterial3D.new()
+	sign_material.albedo_color = Color("#24313b")
+	sign_material.emission_enabled = true
+	sign_material.emission = Color("#6daec2")
+	sign_material.emission_energy_multiplier = 0.35
+	sign_panel.material_override = sign_material
+	building.add_child(sign_panel)
+	var sign_text := Label3D.new()
+	sign_text.text = "MARKET" if rng.randf() < 0.5 else "CITY SERVICES"
+	sign_text.font_size = 30
+	sign_text.pixel_size = 0.012
+	sign_text.position = sign_panel.position + Vector3(0.0, -0.05, -0.14)
+	sign_text.modulate = Color("#d8edf2")
+	sign_text.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	building.add_child(sign_text)
 	parent.add_child(building)
 
 	var is_residential := rng.randf() < 0.52
