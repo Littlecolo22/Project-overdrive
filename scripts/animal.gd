@@ -9,7 +9,7 @@ var is_tamed := false
 var has_been_petted := false
 var is_staying := false
 var is_sitting_pet := false
-var command_index := 0
+var command_index := -1
 var pet_owner: Node3D
 var home_position := Vector3.ZERO
 var roam_target := Vector3.ZERO
