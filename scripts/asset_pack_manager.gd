@@ -65,8 +65,9 @@ func _on_download_complete(result: int, response_code: int, _headers: PackedStri
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(partial))
 		pack_failed.emit(pack_id, "Download failed (result %s, HTTP %s)" % [result, response_code])
 		return
-	if body.is_empty():
-		pack_failed.emit(pack_id, "Downloaded file is empty")
+	var partial_abs := ProjectSettings.globalize_path(partial)
+	if not FileAccess.file_exists(partial_abs) or FileAccess.get_file_as_bytes(partial_abs).is_empty():
+		pack_failed.emit(pack_id, "Downloaded archive is missing or empty")
 		return
 	var zip_path := _pack_path(pack_id) + ".zip"
 	var rename_err := DirAccess.rename_absolute(ProjectSettings.globalize_path(partial), ProjectSettings.globalize_path(zip_path))
