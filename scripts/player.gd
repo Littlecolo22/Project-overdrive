@@ -13,6 +13,8 @@ class_name OverdrivePlayer
 
 const MOBILE_CONTROLS := preload("res://scripts/mobile_controls.gd")
 var first_person := false
+var camera_mode := 2
+var is_in_elevator := false
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var character_name := "Alex Carter"
 var outfit_name := "Streetwear"
@@ -247,7 +249,9 @@ func _process(delta: float) -> void:
 		return
 	interaction_scan_timer = 0.18
 	var caption := "INTERACT"
-	if is_sitting or is_lying:
+	if is_in_elevator:
+		caption = "IN ELEVATOR"
+	elif is_sitting or is_lying:
 		caption = "GET UP"
 	elif current_vehicle != null:
 		caption = "EXIT VEHICLE"
@@ -272,9 +276,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func toggle_camera() -> void:
-	first_person = not first_person
-	spring_arm.spring_length = 0.08 if first_person else 5.0
-	camera.position = Vector3(0, 0.08, 0) if first_person else Vector3.ZERO
+	# Cycle the available viewpoints from the mobile VIEW button or keyboard V.
+	camera_mode = (camera_mode + 1) % 4
+	match camera_mode:
+		0:
+			first_person = true
+			spring_arm.spring_length = 0.08
+			camera.position = Vector3(0, 0.08, 0)
+			camera.fov = 78.0
+		1:
+			first_person = false
+			spring_arm.spring_length = 2.6
+			camera.position = Vector3.ZERO
+			camera.fov = 75.0
+		2:
+			first_person = false
+			spring_arm.spring_length = 5.0
+			camera.position = Vector3.ZERO
+			camera.fov = 75.0
+		3:
+			first_person = false
+			spring_arm.spring_length = 8.5
+			camera.position = Vector3.ZERO
+			camera.fov = 82.0
+	if mobile_controls_ref:
+		mobile_controls_ref.set_camera_prompt(["VIEW: FIRST", "VIEW: CLOSE", "VIEW: THIRD", "VIEW: WIDE"][camera_mode])
 
 func sit_at(world_position: Vector3, facing: float) -> void:
 	is_lying = false
@@ -376,7 +402,7 @@ func show_interaction_message(message: String) -> void:
 	interaction_label.text = message
 
 func _physics_process(delta: float) -> void:
-	if is_sitting or is_lying or (current_vehicle != null and current_vehicle.driver == self):
+	if is_in_elevator or is_sitting or is_lying or (current_vehicle != null and current_vehicle.driver == self):
 		velocity = Vector3.ZERO
 		return
 	if not is_on_floor():
