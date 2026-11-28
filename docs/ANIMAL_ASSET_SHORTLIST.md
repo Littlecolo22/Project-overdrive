@@ -11,7 +11,7 @@ Status: research only. No third-party model files have been downloaded, imported
 - Formats: GLB and FBX.
 - Contents: cat, fox, owl; each has 13 in-place animation clips, including idle, walk, run, sit, sleep; owl uses fly instead of run.
 - Mobile support: each model includes a full mesh and a lower-detail mobile LOD.
-- Reported sample archive: approximately 4.7 MB.
+- Current listed sample archive: approximately 4.4 MB (the itch.io download listing has also shown 4.7 MB for earlier revisions).
 - Godot note: use the GLB versions. Confirm the actual imported AnimationPlayer clip names and node paths in Godot before wiring exports.
 - Limitation: this free sample does not include a dog. It is stylized/toy-like rather than realistic.
 
@@ -56,7 +56,7 @@ These are suggested mappings only. Verify exact names in the imported GLB before
 
 ## Decision
 
-- First import test: cat + owl from the CC0 sample.
+- First import test: cat + owl from the CC0 sample. It is a recent creator release; re-check the exact archive and license text at download time.
 - Dog candidate: Kenney Cube Pets dog, pending archive inspection.
 - Keep procedural animals enabled as fallback until each imported scene passes editor and Android testing.
 - Do not add the full paid animal pack or any other paid assets without explicit user approval.
