@@ -8,6 +8,7 @@ const TRAFFIC_SIGNAL_SCRIPT := preload("res://scripts/traffic_signal.gd")
 const TRAFFIC_CAR_SCRIPT := preload("res://scripts/traffic_ai.gd")
 const PEDESTRIAN_SCRIPT := preload("res://scripts/pedestrian.gd")
 const CITY_STREAMER_SCRIPT := preload("res://scripts/city_streamer.gd")
+const EMERGENCY_DISPATCH_SCRIPT := preload("res://scripts/emergency_dispatch.gd")
 
 var player: OverdrivePlayer
 var city_streamer: Node3D
@@ -15,6 +16,10 @@ var game_started := false
 
 func _ready() -> void:
 	_build_lighting()
+	var emergency_dispatch := Node3D.new()
+	emergency_dispatch.name = "EmergencyDispatch"
+	emergency_dispatch.set_script(EMERGENCY_DISPATCH_SCRIPT)
+	add_child(emergency_dispatch)
 	_build_ground()
 	_build_city_blockout()
 	_spawn_starter_vehicle()
