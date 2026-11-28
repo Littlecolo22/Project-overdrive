@@ -21,6 +21,21 @@ static func spawn(parent: Node3D, rng: RandomNumberGenerator, chunk_size: float)
 	var vending := _build_vending_machine()
 	vending.position = Vector3(rng.randf_range(20.0,chunk_size-20.0),0.0,rng.randf_range(20.0,chunk_size-20.0))
 	parent.add_child(vending)
+	var traffic_signal := _build_traffic_signal()
+	traffic_signal.position = Vector3(rng.randf_range(28.0, chunk_size - 28.0), 0.0, rng.randf_range(28.0, chunk_size - 28.0))
+	parent.add_child(traffic_signal)
+	var parking_meter := _build_parking_meter()
+	parking_meter.position = Vector3(rng.randf_range(24.0, chunk_size - 24.0), 0.0, rng.randf_range(24.0, chunk_size - 24.0))
+	parent.add_child(parking_meter)
+	var mailbox := _build_mailbox()
+	mailbox.position = Vector3(rng.randf_range(24.0, chunk_size - 24.0), 0.0, rng.randf_range(24.0, chunk_size - 24.0))
+	parent.add_child(mailbox)
+	var bus_stop := _build_bus_stop()
+	bus_stop.position = Vector3(rng.randf_range(36.0, chunk_size - 36.0), 0.0, rng.randf_range(36.0, chunk_size - 36.0))
+	parent.add_child(bus_stop)
+	var bollards := _build_bollards()
+	bollards.position = Vector3(rng.randf_range(28.0, chunk_size - 28.0), 0.0, rng.randf_range(28.0, chunk_size - 28.0))
+	parent.add_child(bollards)
 
 static func _material(color: Color, roughness: float = 0.78, metallic: float = 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -153,4 +168,104 @@ static func _build_vending_machine() -> Node3D:
 	visual.add_child(screen)
 	interact.add_child(visual)
 	root.add_child(interact)
+	return root
+
+static func _build_traffic_signal() -> Node3D:
+	var root := Node3D.new()
+	root.name = "ThreeAspectTrafficSignal"
+	var pole_mat := _material(Color("#343a40"), 0.48, 0.55)
+	var housing := _material(Color("#202629"), 0.38, 0.25)
+	var pole := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.075
+	cylinder.bottom_radius = 0.10
+	cylinder.height = 4.8
+	pole.mesh = cylinder
+	pole.position.y = 2.4
+	pole.material_override = pole_mat
+	root.add_child(pole)
+	_box(root, "SignalHousing", Vector3(0.0, 4.1, 0.0), Vector3(0.42, 1.18, 0.34), housing)
+	for i in range(3):
+		var lens_mat := _material([Color("#b52d25"), Color("#d6a52f"), Color("#2c9b57")][i], 0.25)
+		lens_mat.emission_enabled = true
+		lens_mat.emission = lens_mat.albedo_color
+		lens_mat.emission_energy_multiplier = 0.65
+		var lens := MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.12
+		sphere.height = 0.24
+		lens.mesh = sphere
+		lens.position = Vector3(0.0, 4.48 - float(i) * 0.37, -0.19)
+		lens.material_override = lens_mat
+		root.add_child(lens)
+	return root
+
+static func _build_parking_meter() -> Node3D:
+	var root := Node3D.new()
+	root.name = "ParkingMeter"
+	var steel := _material(Color("#78838a"), 0.42, 0.72)
+	var display := _material(Color("#8fc5d5"), 0.3, 0.1)
+	_box(root, "MeterPost", Vector3(0, 0.72, 0), Vector3(0.07, 1.42, 0.07), steel)
+	_box(root, "MeterHead", Vector3(0, 1.48, 0), Vector3(0.34, 0.42, 0.22), steel)
+	_box(root, "DigitalDisplay", Vector3(0, 1.53, -0.116), Vector3(0.22, 0.12, 0.018), display)
+	_box(root, "CoinSlot", Vector3(0, 1.38, -0.116), Vector3(0.10, 0.025, 0.018), _material(Color("#171c20")))
+	return root
+
+static func _build_mailbox() -> Node3D:
+	var root := Node3D.new()
+	root.name = "StreetMailbox"
+	var blue := _material(Color("#245b91"), 0.48, 0.18)
+	var dark := _material(Color("#182c40"), 0.5, 0.2)
+	var body := MeshInstance3D.new()
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = 0.38
+	cylinder.bottom_radius = 0.40
+	cylinder.height = 1.18
+	body.mesh = cylinder
+	body.position.y = 0.72
+	body.material_override = blue
+	root.add_child(body)
+	var cap := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.38
+	dome.height = 0.28
+	cap.mesh = dome
+	cap.position.y = 1.32
+	cap.material_override = blue
+	root.add_child(cap)
+	_box(root, "MailSlot", Vector3(0, 1.02, -0.385), Vector3(0.24, 0.07, 0.025), dark)
+	_box(root, "CollectionLabel", Vector3(0, 0.80, -0.405), Vector3(0.24, 0.16, 0.025), _material(Color("#e6e3d5")))
+	return root
+
+static func _build_bus_stop() -> Node3D:
+	var root := Node3D.new()
+	root.name = "BusShelter"
+	var frame := _material(Color("#46545d"), 0.42, 0.62)
+	var glass := _material(Color("#9bbbc3", 0.32), 0.18, 0.12)
+	var roof := _material(Color("#303a42"), 0.55, 0.25)
+	for x in [-1.45, 1.45]:
+		_box(root, "ShelterPost", Vector3(x, 1.25, 0), Vector3(0.10, 2.5, 0.10), frame)
+		_box(root, "GlassPanel", Vector3(x * 0.5, 1.3, 0.0), Vector3(0.035, 1.9, 1.55), glass)
+	_box(root, "ShelterRoof", Vector3(0, 2.55, 0), Vector3(3.05, 0.14, 1.72), roof)
+	_box(root, "BenchSeat", Vector3(0, 0.55, 0.45), Vector3(2.1, 0.10, 0.42), frame)
+	_box(root, "RouteSign", Vector3(0, 2.10, -0.82), Vector3(0.65, 0.50, 0.06), _material(Color("#d8e2e5")))
+	return root
+
+static func _build_bollards() -> Node3D:
+	var root := Node3D.new()
+	root.name = "SidewalkBollards"
+	var steel := _material(Color("#5c6870"), 0.4, 0.75)
+	var yellow := _material(Color("#d4a72f"), 0.48, 0.25)
+	for i in range(5):
+		var x := (float(i) - 2.0) * 0.62
+		var post := MeshInstance3D.new()
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 0.11
+		cylinder.bottom_radius = 0.14
+		cylinder.height = 0.82
+		post.mesh = cylinder
+		post.position = Vector3(x, 0.41, 0)
+		post.material_override = steel
+		root.add_child(post)
+		_box(root, "ReflectiveBand", Vector3(x, 0.66, 0), Vector3(0.22, 0.08, 0.22), yellow)
 	return root
