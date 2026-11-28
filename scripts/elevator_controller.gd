@@ -27,6 +27,11 @@ func _build_cabin() -> void:
 	left_door = _box(cabin, Vector3(-0.69, 1.45, 1.35), Vector3(1.38, 2.9, 0.1), Color("#9aa4aa"))
 	right_door = _box(cabin, Vector3(0.69, 1.45, 1.35), Vector3(1.38, 2.9, 0.1), Color("#9aa4aa"))
 	_box(cabin, Vector3(0, 2.92, 0), Vector3(2.8, 0.12, 2.8), Color("#8a969c"))
+	var cabin_light := OmniLight3D.new()
+	cabin_light.position = Vector3(0, 2.55, 0)
+	cabin_light.omni_range = 6.0
+	cabin_light.light_energy = 0.8
+	cabin.add_child(cabin_light)
 	var panel := Label3D.new()
 	panel.text = "OVERDRIVE LIFT"
 	panel.font_size = 22
@@ -64,7 +69,7 @@ func _board_at_floor(floor_index: int) -> void:
 	board_tween.tween_property(active_actor, "global_position", board_position, 0.28)
 	board_tween.tween_callback(func():
 		if is_instance_valid(active_actor):
-			active_actor.rotation.y = global_rotation.y
+			active_actor.rotation.y = global_rotation.y + PI
 		_open_doors()
 		_show_floor_picker()
 	)
