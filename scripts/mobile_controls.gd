@@ -24,7 +24,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_sync_touch_layout()
 	get_viewport().size_changed.connect(_sync_touch_layout)
-	if not OS.has_feature("mobile"):
+	if not _is_touch_platform():
 		visible = false
 	jump_button = _make_button("JUMP", Vector2(0.88, 0.78), Vector2(94, 58))
 	jump_button.pressed.connect(func(): jump_pressed.emit())
@@ -38,6 +38,9 @@ func _ready() -> void:
 		sprint_enabled = enabled
 		sprint_changed.emit(enabled)
 	)
+
+func _is_touch_platform() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 func set_interaction_prompt(caption: String) -> void:
 	if interact_button:
@@ -74,7 +77,7 @@ func _sync_touch_layout() -> void:
 		queue_redraw()
 
 func _draw() -> void:
-	if not OS.has_feature("mobile"):
+	if not _is_touch_platform():
 		return
 	draw_circle(joystick_center, 82.0, Color(0.04, 0.08, 0.12, 0.34))
 	draw_arc(joystick_center, 82.0, 0.0, TAU, 48, Color(0.75, 0.88, 0.95, 0.65), 3.0)
