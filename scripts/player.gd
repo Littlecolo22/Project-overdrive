@@ -400,6 +400,17 @@ func _save_progress() -> void:
 func save_progress() -> void:
 	_save_progress()
 
+func save_pet_state(animal: Node) -> void:
+	if animal == null:
+		return
+	var animal_name := str(animal.get("pet_name"))
+	for index in range(pets.size()):
+		if str(pets[index].get("name", "")) == animal_name:
+			pets[index]["hunger"] = float(animal.get("hunger"))
+			pets[index]["happiness"] = float(animal.get("happiness"))
+			_save_progress()
+			return
+
 func feed_pet(animal: Node) -> void:
 	if pet_food_count <= 0:
 		show_interaction_message("No pet food. Visit a pet shop")
