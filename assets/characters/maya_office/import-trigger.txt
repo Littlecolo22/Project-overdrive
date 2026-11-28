@@ -1,1 +1,0 @@
-Triggers the character asset import workflow.
