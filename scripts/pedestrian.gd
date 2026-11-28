@@ -118,7 +118,6 @@ func die() -> void:
 	health = 0.0
 	velocity = Vector3.ZERO
 	collision_layer = 0
-	velocity = Vector3.ZERO
 	if enable_ragdoll_on_death and _ragdoll_simulator != null:
 		if _animation_player != null:
 			_animation_player.stop()
@@ -187,8 +186,15 @@ func _play_procedural_death_fall() -> void:
 	var visual := _rigged_root if _rigged_root != null else _procedural_visual_root
 	if visual == null:
 		return
+	var away := global_position - _last_impact_position
+	away.y = 0.0
+	var local_away := global_transform.basis.inverse() * away.normalized() if away.length_squared() > 0.001 else Vector3.BACK
+	var fall_property := "rotation:z" if absf(local_away.x) > absf(local_away.z) else "rotation:x"
+	var fall_sign := signf(local_away.x) if fall_property == "rotation:z" else signf(local_away.z)
+	if is_zero_approx(fall_sign):
+		fall_sign = 1.0
 	var tween := create_tween()
-	tween.tween_property(visual, "rotation:x", death_fall_angle, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(visual, fall_property, death_fall_angle * fall_sign, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.parallel().tween_property(visual, "position:y", -0.45, 0.42)
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
