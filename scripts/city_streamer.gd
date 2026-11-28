@@ -13,15 +13,32 @@ var focus: Node3D
 var loaded_chunks: Dictionary = {}
 var last_center := Vector2i(999999, 999999)
 
+# Build only a small number of building nodes each frame to avoid mobile frame spikes.
+@export_range(1, 8, 1) var buildings_per_frame := 4
+var pending_buildings: Array[Dictionary] = []
+
 func set_focus(target: Node3D) -> void:
 	focus = target
 	_refresh_chunks(true)
 
 func _process(_delta: float) -> void:
+	_process_build_queue()
 	if is_instance_valid(focus):
 		var center := _chunk_at(focus.global_position)
 		if center != last_center:
 			_refresh_chunks(false)
+
+func _process_build_queue() -> void:
+	var built_this_frame := 0
+	while built_this_frame < buildings_per_frame and not pending_buildings.is_empty():
+		var job: Dictionary = pending_buildings.pop_front()
+		var chunk_key: Vector2i = job["chunk_key"]
+		var chunk: Node3D = job["chunk"]
+		# A chunk may have been streamed out while its buildings were waiting.
+		if not is_instance_valid(chunk) or not loaded_chunks.has(chunk_key) or loaded_chunks[chunk_key] != chunk:
+			continue
+		_add_building(chunk, job["location"], job["dimensions"], job["material"], job["rng"])
+		built_this_frame += 1
 
 func _chunk_at(position: Vector3) -> Vector2i:
 	return Vector2i(floori(position.x / chunk_size), floori(position.z / chunk_size))
@@ -47,6 +64,13 @@ func _refresh_chunks(force: bool) -> void:
 			var old_chunk: Node3D = loaded_chunks[key]
 			old_chunk.queue_free()
 			loaded_chunks.erase(key)
+	# Remove queued jobs belonging to chunks that are no longer active.
+	var retained_jobs: Array[Dictionary] = []
+	for job in pending_buildings:
+		var job_key: Vector2i = job["chunk_key"]
+		if loaded_chunks.has(job_key) and loaded_chunks[job_key] == job["chunk"]:
+			retained_jobs.append(job)
+	pending_buildings = retained_jobs
 
 func _build_chunk(key: Vector2i) -> Node3D:
 	var chunk := Node3D.new()
@@ -85,7 +109,16 @@ func _build_chunk(key: Vector2i) -> Node3D:
 				var height := rng.randf_range(height_range.x, height_range.y)
 				var width := rng.randf_range(92.0, 126.0)
 				var depth := rng.randf_range(92.0, 126.0)
-				_add_building(chunk, Vector3(local_x, height * 0.5, local_z), Vector3(width, height, depth), building_material, rng)
+				var building_rng := RandomNumberGenerator.new()
+				building_rng.seed = int(abs(lot_x * 83492791) ^ abs(lot_z * 297121507) ^ 20261127)
+				pending_buildings.append({
+					"chunk_key": Vector2i(floori(chunk.position.x / chunk_size), floori(chunk.position.z / chunk_size)),
+					"chunk": chunk,
+					"location": Vector3(local_x, height * 0.5, local_z),
+					"dimensions": Vector3(width, height, depth),
+					"material": building_material,
+					"rng": building_rng
+				})
 	_add_chunk_waterfront(chunk, key)
 	_add_landmarks(chunk, key)
 	_add_subway_entrances(chunk, key)
