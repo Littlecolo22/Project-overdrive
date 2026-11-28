@@ -197,6 +197,10 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		detail.material_override = rock_material if is_rock else shrub_material
 		chunk.add_child(detail)
 
+	# Rural properties are spaced out so open countryside remains visible.
+	if abs(key.x * 13 + key.y * 5) % 5 == 0:
+		_add_rural_farm(chunk, key, rng)
+
 	# A small pond is placed in selected chunks, with a natural bank around the water.
 	if abs(key.x * 7 + key.y * 11) % 4 == 0:
 		var pond_x := rng.randf_range(115.0, 395.0)
@@ -226,6 +230,83 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		water_material.roughness = 0.22
 		pond.material_override = water_material
 		chunk.add_child(pond)
+
+func _add_rural_farm(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerator) -> void:
+	var center_x := 92.0 if key.x % 2 == 0 else 408.0
+	var center_z := rng.randf_range(115.0, 365.0)
+	var world_x := chunk.position.x + center_x
+	var world_z := chunk.position.z + center_z
+	var ground_y := _terrain_height(world_x, world_z)
+	var barn_material := StandardMaterial3D.new()
+	barn_material.albedo_color = Color("#8b4938")
+	barn_material.roughness = 0.92
+	var roof_material := StandardMaterial3D.new()
+	roof_material.albedo_color = Color("#45484a")
+	var barn := StaticBody3D.new()
+	barn.name = "RuralBarn"
+	barn.position = Vector3(center_x, ground_y + 4.0, center_z)
+	var barn_mesh := BoxMesh.new()
+	barn_mesh.size = Vector3(24.0, 8.0, 18.0)
+	var barn_visual := MeshInstance3D.new()
+	barn_visual.mesh = barn_mesh
+	barn_visual.material_override = barn_material
+	barn.add_child(barn_visual)
+	var barn_collision := CollisionShape3D.new()
+	var barn_shape := BoxShape3D.new()
+	barn_shape.size = barn_mesh.size
+	barn_collision.shape = barn_shape
+	barn.add_child(barn_collision)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := PrismMesh.new()
+	roof_mesh.size = Vector3(27.0, 5.0, 21.0)
+	roof.mesh = roof_mesh
+	roof.position.y = 6.0
+	roof.material_override = roof_material
+	barn.add_child(roof)
+	chunk.add_child(barn)
+
+	# A compact grain silo beside the barn.
+	var silo := MeshInstance3D.new()
+	var silo_mesh := CylinderMesh.new()
+	silo_mesh.top_radius = 3.0
+	silo_mesh.bottom_radius = 3.0
+	silo_mesh.height = 12.0
+	silo.mesh = silo_mesh
+	silo.position = Vector3(center_x + 18.0, ground_y + 6.0, center_z - 4.0)
+	var silo_material := StandardMaterial3D.new()
+	silo_material.albedo_color = Color("#a6a9a5")
+	silo.material_override = silo_material
+	chunk.add_child(silo)
+
+	# Crop rows follow the terrain height and leave a clear service lane.
+	var crop_material := StandardMaterial3D.new()
+	crop_material.albedo_color = Color("#789348")
+	for row_index in range(10):
+		var row_x := center_x - 36.0 + float(row_index) * 7.0
+		if absf(row_x - chunk_size * 0.5) < 18.0:
+			continue
+		var row := MeshInstance3D.new()
+		var row_mesh := BoxMesh.new()
+		row_mesh.size = Vector3(1.8, 0.9, 72.0)
+		row.mesh = row_mesh
+		row.position = Vector3(row_x, _terrain_height(chunk.position.x + row_x, chunk.position.z + center_z + 42.0) + 0.45, center_z + 42.0)
+		row.material_override = crop_material
+		chunk.add_child(row)
+
+	# Timber fence posts mark the farm boundary without blocking the dirt track.
+	var fence_material := StandardMaterial3D.new()
+	fence_material.albedo_color = Color("#72543a")
+	for side in [-1.0, 1.0]:
+		for post_index in range(7):
+			var post_x := center_x + side * 48.0
+			var post_z := center_z - 38.0 + float(post_index) * 13.0
+			var post := MeshInstance3D.new()
+			var post_mesh := BoxMesh.new()
+			post_mesh.size = Vector3(0.35, 1.5, 0.35)
+			post.mesh = post_mesh
+			post.position = Vector3(post_x, _terrain_height(chunk.position.x + post_x, chunk.position.z + post_z) + 0.75, post_z)
+			post.material_override = fence_material
+			chunk.add_child(post)
 
 func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
 	# Three nearby wildlife models per loaded district keep the population mobile-friendly.
