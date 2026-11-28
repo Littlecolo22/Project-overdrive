@@ -16,15 +16,18 @@ var city_streamer: Node3D
 var game_started := false
 
 func _ready() -> void:
-	# Bring up the playable player and nearby world first. Spread expensive
-	# decorative systems across frames so mobile browsers do not appear frozen.
+	# Keep the first frame minimal: create the ground, streamer and player,
+	# then let the player move while optional world systems are added gradually.
 	_build_lighting()
 	_build_ground()
 	_build_city_blockout()
+	_start_default_game()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
+	await get_tree().process_frame
 	_spawn_interaction_demo()
-	_start_default_game()
 	await get_tree().process_frame
 	var emergency_dispatch := Node3D.new()
 	emergency_dispatch.name = "EmergencyDispatch"
@@ -74,9 +77,6 @@ func _build_city_blockout() -> void:
 	city_streamer.name = "CityStreamer"
 	city_streamer.set_script(CITY_STREAMER_SCRIPT)
 	add_child(city_streamer)
-	_build_street_details()
-	_spawn_traffic_system()
-	_spawn_pedestrian_population()
 
 func _add_building_windows(building: StaticBody3D, dimensions: Vector3, rng: RandomNumberGenerator) -> void:
 	var glass := StandardMaterial3D.new()
