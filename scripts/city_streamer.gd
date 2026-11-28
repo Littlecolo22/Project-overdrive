@@ -1,6 +1,8 @@
 extends Node3D
 class_name OverdriveCityStreamer
 
+const SUBWAY_STATION_SCRIPT := preload("res://scripts/subway_station.gd")
+
 @export var chunk_size := 512.0
 @export var world_half_extent := 14000.0
 @export_range(1, 4, 1) var load_radius := 1
@@ -319,9 +321,18 @@ func _add_subway_entrances(chunk: Node3D, key: Vector2i) -> void:
 			_build_subway_entrance(chunk, Vector3(world_x - chunk.position.x, 0.0, world_z - chunk.position.z), "OVERDRIVE SUBWAY")
 
 func _build_subway_entrance(parent: Node3D, local: Vector3, station_name: String) -> void:
-	var station := Node3D.new()
+	var station := Area3D.new()
+	station.set_script(SUBWAY_STATION_SCRIPT)
 	station.name = "SubwayEntrance"
 	station.position = local
+	station.set("station_name", station_name)
+	station.collision_layer = 0
+	station.collision_mask = 0
+	var station_shape := CollisionShape3D.new()
+	var station_sphere := SphereShape3D.new()
+	station_sphere.radius = 4.5
+	station_shape.shape = station_sphere
+	station.add_child(station_shape)
 	parent.add_child(station)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = Color("#20272c")
