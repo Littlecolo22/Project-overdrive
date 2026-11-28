@@ -212,6 +212,83 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	if abs(key.x * 13 + key.y * 5) % 5 == 0:
 		_add_rural_farm(chunk, key, rng)
 
+func _make_water_material(ocean: bool) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform vec4 deep_color : source_color = vec4(0.025, 0.105, 0.17, 1.0);
+uniform vec4 shallow_color : source_color = vec4(0.055, 0.31, 0.36, 1.0);
+uniform vec4 crest_color : source_color = vec4(0.58, 0.78, 0.76, 1.0);
+uniform float wave_scale = 0.055;
+uniform float wave_height = 0.22;
+uniform float wave_speed = 0.8;
+varying vec3 world_position;
+void vertex() {
+	vec3 p = VERTEX;
+	float phase_a = (p.x + p.z * 0.42) * wave_scale + TIME * wave_speed;
+	float phase_b = (p.z - p.x * 0.31) * wave_scale * 1.73 - TIME * wave_speed * 0.72;
+	p.y += sin(phase_a) * wave_height + cos(phase_b) * wave_height * 0.42;
+	VERTEX = p;
+	world_position = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
+}
+void fragment() {
+	float a = sin((world_position.x + world_position.z * 0.42) * wave_scale + TIME * wave_speed);
+	float b = cos((world_position.z - world_position.x * 0.31) * wave_scale * 1.73 - TIME * wave_speed * 0.72);
+	float ripple = (a + b * 0.42) * 0.5 + 0.5;
+	float crest = smoothstep(0.78, 0.98, ripple);
+	ALBEDO = mix(deep_color.rgb, shallow_color.rgb, smoothstep(0.12, 0.88, ripple));
+	ALBEDO = mix(ALBEDO, crest_color.rgb, crest * 0.22);
+	ROUGHNESS = 0.16;
+	METALLIC = 0.08;
+	SPECULAR = 0.82;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	if ocean:
+		material.set_shader_parameter("deep_color", Color("#07334f"))
+		material.set_shader_parameter("shallow_color", Color("#167b83"))
+		material.set_shader_parameter("crest_color", Color("#b3d3cf"))
+		material.set_shader_parameter("wave_scale", 0.035)
+		material.set_shader_parameter("wave_height", 0.34)
+		material.set_shader_parameter("wave_speed", 0.68)
+	else:
+		material.set_shader_parameter("deep_color", Color("#17465c"))
+		material.set_shader_parameter("shallow_color", Color("#4c9a9a"))
+		material.set_shader_parameter("crest_color", Color("#c0d9d1"))
+		material.set_shader_parameter("wave_scale", 0.075)
+		material.set_shader_parameter("wave_height", 0.12)
+		material.set_shader_parameter("wave_speed", 0.48)
+	return material
+
+func _add_rural_river(chunk: Node3D) -> void:
+	# A winding freshwater channel threads through the rural region.
+	var material := _make_water_material(false)
+	var segment_length := 42.0
+	for segment_index in range(12):
+		var z := 21.0 + float(segment_index) * segment_length
+		var world_z := chunk.position.z + z
+		var center_world_x := 850.0 + sin(world_z * 0.00038) * 4300.0
+		if center_world_x < chunk.position.x - 36.0 or center_world_x > chunk.position.x + chunk_size + 36.0:
+			continue
+		var next_world_x := 850.0 + sin((world_z + 8.0) * 0.00038) * 4300.0
+		var angle := atan2(next_world_x - center_world_x, 8.0)
+		var local_x := center_world_x - chunk.position.x
+		var surface_y := _terrain_height(center_world_x, world_z) - 1.0
+		var water := MeshInstance3D.new()
+		var water_mesh := PlaneMesh.new()
+		water_mesh.size = Vector2(26.0, segment_length + 2.0)
+		water_mesh.subdivide_width = 4
+		water_mesh.subdivide_depth = 8
+		water.mesh = water_mesh
+		water.position = Vector3(local_x, surface_y, z)
+		water.rotation.y = angle
+		water.material_override = material
+		chunk.add_child(water)
+
+	_add_rural_river(chunk)
+
 	# A small pond is placed in selected chunks, with a natural bank around the water.
 	if abs(key.x * 7 + key.y * 11) % 4 == 0:
 		var pond_x := rng.randf_range(115.0, 395.0)
@@ -542,14 +619,13 @@ func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 	if chunk_left > -4070.0 or chunk_left + chunk_size < -4530.0:
 		return
 	var water := MeshInstance3D.new()
-	var water_mesh := BoxMesh.new()
-	water_mesh.size = Vector3(430.0, 0.08, chunk_size)
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(430.0, chunk_size)
+	water_mesh.subdivide_width = 32
+	water_mesh.subdivide_depth = 48
 	water.mesh = water_mesh
 	water.position = Vector3(-4300.0 - chunk_left, 0.03, chunk_size * 0.5)
-	var water_material := StandardMaterial3D.new()
-	water_material.albedo_color = Color("#245a78")
-	water_material.roughness = 0.24
-	water.material_override = water_material
+	water.material_override = _make_water_material(true)
 	chunk.add_child(water)
 	# Elevated cross-river road links repeat along the waterfront corridor.
 	var first_bridge := floori(chunk.position.z / 2048.0) - 1
