@@ -37,6 +37,10 @@ func _ready() -> void:
 		sprint_changed.emit(enabled)
 	)
 
+func set_interaction_prompt(caption: String) -> void:
+	if interact_button:
+		interact_button.text = caption
+
 func _make_button(caption: String, anchor: Vector2, button_size: Vector2) -> Button:
 	var button := Button.new()
 	button.text = caption
