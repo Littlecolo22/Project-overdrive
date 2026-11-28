@@ -10,6 +10,9 @@ var has_been_petted := false
 var is_staying := false
 var is_sitting_pet := false
 var is_playing := false
+var hunger := 100.0
+var happiness := 75.0
+var needs_clock := 0.0
 var command_index := -1
 var pet_owner: Node3D
 var home_position := Vector3.ZERO
@@ -48,7 +51,7 @@ func interact(actor: Node) -> void:
 		return
 	if is_tamed:
 		if actor == pet_owner:
-			command_index = (command_index + 1) % 4
+			command_index = (command_index + 1) % 5
 			match command_index:
 				0:
 					is_staying = false
@@ -74,6 +77,13 @@ func interact(actor: Node) -> void:
 					is_playing = true
 					if actor.has_method("show_interaction_message"):
 						actor.show_interaction_message(pet_name + " wants to play")
+				4:
+					if actor.has_method("feed_pet"):
+						actor.feed_pet(self)
+					else:
+						command_index = 3
+						if actor.has_method("show_interaction_message"):
+						actor.show_interaction_message("No pet food available")
 			_play_reaction()
 		return
 	if not has_been_petted:
@@ -107,6 +117,14 @@ func set_tamed(owner: Node3D) -> void:
 
 func _process(delta: float) -> void:
 	animation_clock += delta
+	if is_tamed:
+		needs_clock += delta
+		if needs_clock >= 30.0:
+			needs_clock = 0.0
+			hunger = maxf(0.0, hunger - 0.35)
+			happiness = maxf(0.0, happiness - 0.2)
+			if is_instance_valid(pet_owner) and pet_owner.has_method("save_progress"):
+				pet_owner.save_progress()
 	if is_tamed and is_instance_valid(pet_owner):
 		if not is_staying:
 			_follow_owner(delta)
@@ -179,16 +197,20 @@ func _build_model() -> void:
 	var fur := StandardMaterial3D.new()
 	var dark := StandardMaterial3D.new()
 	var light := StandardMaterial3D.new()
+	var coat_variant := int(absf(global_position.x * 17.0 + global_position.z * 31.0)) % 3
 	if species == "dog":
-		fur.albedo_color = Color("#a9794d")
+		var dog_coats := [Color("#a9794d"), Color("#d8c4a0"), Color("#49413b")]
+		fur.albedo_color = dog_coats[coat_variant]
 		dark.albedo_color = Color("#38271e")
 		light.albedo_color = Color("#e5c9a3")
 	elif species == "cat":
-		fur.albedo_color = Color("#777d85")
+		var cat_coats := [Color("#777d85"), Color("#d28b45"), Color("#292b31")]
+		fur.albedo_color = cat_coats[coat_variant]
 		dark.albedo_color = Color("#30343b")
 		light.albedo_color = Color("#d8d2c7")
 	else:
-		fur.albedo_color = Color("#547f9b")
+		var bird_coats := [Color("#547f9b"), Color("#4d936e"), Color("#a65c4b")]
+		fur.albedo_color = bird_coats[coat_variant]
 		dark.albedo_color = Color("#273c4c")
 		light.albedo_color = Color("#dce8ed")
 	if species == "bird":
