@@ -55,7 +55,6 @@ func _build_city_blockout() -> void:
 	city_streamer.name = "CityStreamer"
 	city_streamer.set_script(CITY_STREAMER_SCRIPT)
 	add_child(city_streamer)
-	_build_rivers_and_bridges()
 	_build_street_details()
 	_spawn_traffic_system()
 	_spawn_pedestrian_population()
