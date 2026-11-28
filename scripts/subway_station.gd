@@ -59,7 +59,7 @@ func interact(actor: Node) -> void:
 		is_building = true
 		_build_station_interior()
 		is_building = false
-	(actor as Node3D).global_position = station_interior.global_position + Vector3(11.0, 1.2, 0.0)
+	(actor as Node3D).global_position = station_interior.global_position + Vector3(7.0, 1.2, 0.0)
 	if actor is CharacterBody3D:
 		(actor as CharacterBody3D).velocity = Vector3.ZERO
 	if actor.has_method("show_interaction_message"):
