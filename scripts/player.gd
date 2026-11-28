@@ -294,6 +294,8 @@ func lie_on_bed(world_position: Vector3, facing: float) -> void:
 	rotation.y = facing
 	if body_visual:
 		body_visual.rotation = Vector3(deg_to_rad(-90), 0.0, 0.0)
+	if details_root:
+		details_root.rotation = Vector3(deg_to_rad(-90), 0.0, 0.0)
 	show_interaction_message("Resting - press INTERACT to get up")
 
 func stand_up() -> void:
@@ -301,7 +303,9 @@ func stand_up() -> void:
 	is_lying = false
 	global_position += transform.basis.x * 0.65
 	if body_visual:
-		body_visual.rotation.x = 0.0
+		body_visual.rotation = Vector3.ZERO
+	if details_root:
+		details_root.rotation = Vector3.ZERO
 	show_interaction_message("Standing")
 
 func add_cash(amount: int) -> void:
