@@ -8,6 +8,9 @@ const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 var station_interior: Node3D
 var train_car: Node3D
 var train_clock := 0.0
+var train_doors: Array[MeshInstance3D] = []
+var train_door_closed_z: Array[float] = []
+var train_door_direction: Array[float] = []
 var is_building := false
 
 func _ready() -> void:
@@ -28,6 +31,18 @@ func _process(delta: float) -> void:
 	else:
 		train_z = 17.0
 	train_car.position.z = train_z
+	var door_open := 0.0
+	if train_clock >= 8.0 and train_clock < 10.0:
+		door_open = _ease_in_out((train_clock - 8.0) / 2.0)
+	elif train_clock >= 10.0 and train_clock < 18.0:
+		door_open = 1.0
+	elif train_clock >= 18.0 and train_clock < 20.0:
+		door_open = 1.0 - _ease_in_out((train_clock - 18.0) / 2.0)
+	for index in range(train_doors.size()):
+		var door := train_doors[index]
+		var door_position := door.position
+		door_position.z = train_door_closed_z[index] + train_door_direction[index] * 0.38 * door_open
+		door.position = door_position
 
 func _ease_in_out(value: float) -> float:
 	return value * value * (3.0 - 2.0 * value)
@@ -75,8 +90,13 @@ func _build_station_interior() -> void:
 	_add_visual_box(train_car, Vector3(0, 4.0, 0), Vector3(3.7, 0.25, 14.5), wall_material)
 	for window_z in [-5.2, -1.8, 1.8, 5.2]:
 		_add_visual_box(train_car, Vector3(2.13, 2.45, window_z), Vector3(0.06, 1.0, 2.4), tile_material)
-	for door_z in [-3.5, 3.5]:
-		_add_visual_box(train_car, Vector3(2.15, 1.9, door_z), Vector3(0.08, 2.5, 1.1), wall_material)
+	for door_center in [-3.5, 3.5]:
+		for side in [-1.0, 1.0]:
+			var closed_z: float = door_center + side * 0.28
+			var door_panel := _add_visual_box(train_car, Vector3(2.15, 1.9, closed_z), Vector3(0.08, 2.5, 0.52), wall_material)
+			train_doors.append(door_panel)
+			train_door_closed_z.append(closed_z)
+			train_door_direction.append(side)
 	_add_visual_box(train_car, Vector3(2.18, 0.75, -7.52), Vector3(0.08, 0.32, 0.32), tile_material)
 	_add_visual_box(train_car, Vector3(2.18, 0.75, 7.52), Vector3(0.08, 0.32, 0.32), tile_material)
 	var station_label := Label3D.new()
@@ -124,7 +144,7 @@ func _add_solid_box(parent: Node3D, center: Vector3, dimensions: Vector3, materi
 	body.add_child(collision)
 	parent.add_child(body)
 
-func _add_visual_box(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> void:
+func _add_visual_box(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
 	var visual := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
@@ -132,3 +152,4 @@ func _add_visual_box(parent: Node3D, center: Vector3, dimensions: Vector3, mater
 	visual.position = center
 	visual.material_override = material
 	parent.add_child(visual)
+	return visual
