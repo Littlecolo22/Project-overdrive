@@ -55,6 +55,11 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	add_child(chunk)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(abs(key.x * 73856093) ^ abs(key.y * 19349663) ^ 20261127)
+	# The outer map transitions from dense city blocks into rolling countryside.
+	if _is_outer_land(chunk.position):
+		_add_rural_landscape(chunk, key, rng)
+		_add_landmarks(chunk, key)
+		return chunk
 	_add_chunk_roads(chunk)
 	var district := _district_for(chunk.position)
 	var building_color := _district_color(district)
@@ -91,6 +96,112 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	_add_subway_entrances(chunk, key)
 	_spawn_chunk_animals(chunk, rng)
 	return chunk
+
+func _is_outer_land(position: Vector3) -> bool:
+	return absf(position.x) > 6200.0 or absf(position.z) > 6200.0
+
+func _terrain_height(world_x: float, world_z: float) -> float:
+	# Broad overlapping waves create gentle slopes rather than sharp, noisy bumps.
+	var rolling := sin(world_x * 0.00115) * 5.5 + cos(world_z * 0.00135) * 4.0
+	var ridge := sin((world_x + world_z) * 0.00062) * 7.0
+	var basin := cos(world_x * 0.00042) * sin(world_z * 0.00048) * 3.0
+	return rolling + ridge + basin
+
+func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerator) -> void:
+	var divisions := 16
+	var vertices := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for z in range(divisions + 1):
+		for x in range(divisions + 1):
+			var local_x := float(x) / float(divisions) * chunk_size
+			var local_z := float(z) / float(divisions) * chunk_size
+			var world_x := chunk.position.x + local_x
+			var world_z := chunk.position.z + local_z
+			vertices.append(Vector3(local_x, _terrain_height(world_x, world_z), local_z))
+	for z in range(divisions):
+		for x in range(divisions):
+			var a := z * (divisions + 1) + x
+			var b := a + 1
+			var d := a + divisions + 1
+			var e := d + 1
+			indices.append_array(PackedInt32Array([a, d, b, b, d, e]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var terrain_mesh := ArrayMesh.new()
+	terrain_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.albedo_color = Color("#657d4e")
+	terrain_material.roughness = 1.0
+	var ground := StaticBody3D.new()
+	ground.name = "RollingCountryside"
+	var terrain_visual := MeshInstance3D.new()
+	terrain_visual.mesh = terrain_mesh
+	terrain_visual.material_override = terrain_material
+	ground.add_child(terrain_visual)
+	var terrain_collision := CollisionShape3D.new()
+	terrain_collision.shape = terrain_mesh.create_trimesh_shape()
+	ground.add_child(terrain_collision)
+	chunk.add_child(ground)
+
+	# A connected dirt track crosses the rural chunks and follows the underlying slope.
+	var track_material := StandardMaterial3D.new()
+	track_material.albedo_color = Color("#8a7655")
+	for step in range(16):
+		var z0 := float(step) * 32.0
+		var z1 := z0 + 34.0
+		var x0 := chunk_size * 0.5 + sin((chunk.position.z + z0) * 0.001) * 42.0
+		var x1 := chunk_size * 0.5 + sin((chunk.position.z + z1) * 0.001) * 42.0
+		var segment := MeshInstance3D.new()
+		var road_mesh := BoxMesh.new()
+		road_mesh.size = Vector3(7.0, 0.22, 36.0)
+		segment.mesh = road_mesh
+		segment.position = Vector3((x0 + x1) * 0.5, _terrain_height(chunk.position.x + x0, chunk.position.z + (z0 + z1) * 0.5) + 0.18, (z0 + z1) * 0.5)
+		segment.rotation.y = atan2(x1 - x0, z1 - z0)
+		segment.material_override = track_material
+		chunk.add_child(segment)
+
+	# Dense but spaced woodland, with each trunk rooted at the terrain surface.
+	var tree_count := 22
+	for tree_index in range(tree_count):
+		var local_x := rng.randf_range(24.0, chunk_size - 24.0)
+		var local_z := rng.randf_range(24.0, chunk_size - 24.0)
+		if absf(local_x - chunk_size * 0.5) < 20.0:
+			continue
+		var world_x := chunk.position.x + local_x
+		var world_z := chunk.position.z + local_z
+		_add_tree(chunk, Vector3(local_x, _terrain_height(world_x, world_z), local_z), rng.randf_range(0.85, 1.5))
+
+	# A small pond is placed in selected chunks, with a natural bank around the water.
+	if abs(key.x * 7 + key.y * 11) % 4 == 0:
+		var pond_x := rng.randf_range(115.0, 395.0)
+		var pond_z := rng.randf_range(115.0, 395.0)
+		var pond_world_x := chunk.position.x + pond_x
+		var pond_world_z := chunk.position.z + pond_z
+		var bank := MeshInstance3D.new()
+		var bank_mesh := CylinderMesh.new()
+		bank_mesh.top_radius = 28.0
+		bank_mesh.bottom_radius = 31.0
+		bank_mesh.height = 0.55
+		bank.mesh = bank_mesh
+		bank.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.2, pond_z)
+		var bank_material := StandardMaterial3D.new()
+		bank_material.albedo_color = Color("#8a805d")
+		bank.material_override = bank_material
+		chunk.add_child(bank)
+		var pond := MeshInstance3D.new()
+		var pond_mesh := CylinderMesh.new()
+		pond_mesh.top_radius = 23.0
+		pond_mesh.bottom_radius = 23.0
+		pond_mesh.height = 0.12
+		pond.mesh = pond_mesh
+		pond.position = Vector3(pond_x, _terrain_height(pond_world_x, pond_world_z) + 0.35, pond_z)
+		var water_material := StandardMaterial3D.new()
+		water_material.albedo_color = Color("#326f87")
+		water_material.roughness = 0.22
+		pond.material_override = water_material
+		chunk.add_child(pond)
 
 func _spawn_chunk_animals(chunk: Node3D, rng: RandomNumberGenerator) -> void:
 	# Three nearby wildlife models per loaded district keep the population mobile-friendly.
