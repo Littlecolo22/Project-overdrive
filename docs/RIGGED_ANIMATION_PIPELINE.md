@@ -81,3 +81,21 @@ Do not assume that a free preview means unrestricted redistribution. Record the 
 ### Current integration boundary
 
 The pedestrian controller now supplies the damage/reaction/death hooks, but the existing weapon system has not yet been connected to `apply_damage()`. No external animation GLBs have been imported or assigned, and no Godot editor or Android runtime test has been performed. This keeps the feature opt-in and avoids pretending the visual clips are already present.
+
+## Player firing and NPC hit integration
+
+The player controller now supports a basic fictional hitscan weapon loop. Collecting the existing weapon pickup calls `add_weapon()`, equips the weapon, and reveals the mobile FIRE button. Desktop firing uses the left mouse button; mobile firing uses the FIRE button. The player camera supplies the ray origin/direction, and a short unshaded tracer marks the shot path.
+
+The raycast only applies damage to nodes in the `pedestrians` group that expose `apply_damage()`. Current prototype tuning is 35 damage per hit, 85 m range, and a 0.18 s fire interval. NPCs start at 100 health, so repeated hits trigger their death behavior. World geometry blocks the ray; other hit objects do not receive damage. This is a gameplay prototype, not a full weapon inventory/reload system.
+
+NPC reactions support directional animation clips, short patrol interruption, light knockback, and a procedural flinch fallback. Death uses a configured death clip when present, otherwise a non-graphic visual fall. Optional `PhysicalBoneSimulator3D` ragdoll activation is exported but disabled by default; enable it only on a rigged model with a correctly configured physical skeleton. `revive()` stops ragdoll simulation and resets the visual pose for scripted respawn/recovery.
+
+### Quick test
+
+1. Start the game and collect the existing Assault Rifle pickup in the starter storefront.
+2. Confirm the FIRE button appears on Android, or use the left mouse button on desktop.
+3. Aim at an NPC and fire. A hit message and tracer should appear; the NPC should flinch and briefly stop patrolling.
+4. Land enough hits to reduce the NPC's health to zero; it should play its configured death clip or procedural fall.
+5. Confirm walls/buildings block the shot and the player cannot fire while seated, in an elevator, or driving.
+
+Godot editor/headless validation and physical Android testing are still required before merging.
