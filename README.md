@@ -26,7 +26,7 @@ An original, New York-inspired open-world action/driving game foundation.
 - Keyboard E and mobile ENTER / EXIT control to get in and out of the car.
 - Keyboard movement, sprint and jump for desktop testing.
 - On-screen mobile joystick, viewpoint selector, jump and sprint controls on Android; a contextual FIRE button appears after collecting the fictional rifle pickup.
-- Basic fictional weapon firing prototype: left mouse / mobile FIRE button, camera-aimed raycast, short shot tracer, NPC health, directional hit reactions, knockback, death clip or procedural collapse fallback, and optional rigged-skeleton ragdoll.
+- Basic fictional weapon firing prototype: left mouse / mobile FIRE button, camera-aimed raycast, short shot tracer, NPC health, directional hit reactions, knockback, death clip or procedural collapse fallback, damageable store clerk, and optional rigged-skeleton ragdoll.
 
 ## Open and run
 1. Open this folder in Godot 4.3 or newer.
