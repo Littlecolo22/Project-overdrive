@@ -9,7 +9,7 @@ Run it from GitHub:
 2. Select **Import world asset packs**.
 3. Choose **Run workflow** on `feature/world-asset-imports`.
 4. Keep the categories you want enabled. The first full import is expected to be a sizeable repository change.
-5. Wait for the workflow to download, validate GLB headers, preserve source/credit files, inventory the models, and commit them to the branch.
+5. Wait for the workflow to download, validate GLB v2 headers and declared file lengths, preserve source/credit files, generate a SHA-256 inventory, and commit the models to the branch.
 
 [Open the import workflow](../actions/workflows/import-world-assets.yml)
 
@@ -30,7 +30,7 @@ Vinish animal models are natural, rigged animal designs rather than cube pets. C
 
 CodeLove collections provide downloadable GLB files and include collection license metadata. Human character collections are MIT, so retain their license/copyright notices. The other selected CodeLove collections are CC0. Do not mix in CodeLove's separate Cube Pets collection.
 
-## Mobile performance and packaging
+## Validation outputs\n\nThe workflow runs `tools/validate_world_assets.py` after downloading. It checks each GLB binary signature, GLB version, and declared file length, then writes `asset_source_library/attribution/asset_inventory.json` and `asset_inventory.txt` with file sizes and SHA-256 hashes. It also warns when a Vinish pack is missing its source note. These checks detect truncated or malformed containers; they do not replace opening each model in Godot, checking animations/materials, or reviewing the upstream license for each asset.\n\n## Mobile performance and packaging
 
 - Keep the full source library outside live gameplay folders.
 - `export_presets.cfg` excludes `asset_source_library/**` from Android builds. This prevents the entire download library from inflating the APK.
