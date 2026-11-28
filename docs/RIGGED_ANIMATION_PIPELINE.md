@@ -57,3 +57,9 @@ Configure the exact clip names exposed by that AnimationPlayer:
 - `rigged_sit_clip`, `rigged_play_clip`, `rigged_pet_clip`
 
 The existing animal controller still owns roaming, flight paths, follow/stay/sit/play commands, adoption, and interaction prompts. Imported visuals only supply appearance and animation. No GLB assets are bundled or assigned by default, so the game retains its original procedural fallback until a reviewed asset is configured.
+
+## Animal animation behavior
+
+The optional animal visual hookup supports separate idle, walk, run, bird-fly, sit, play, and pet/reaction clips. The pet/reaction clip is given a short priority window so the regular locomotion selector does not immediately overwrite it on the next frame. Clip names remain per-instance exports because different GLB sources may name actions differently.
+
+For the Vuena CC0 sample, the creator currently lists these clip names: `idle`, `idle_alt`, `walk`, `run` (owl: `fly`), `jump`, `eat`, `sit`, `sleep`, `attack`, `call`, `hit`, `death`, and `assist`. A reasonable first test mapping is idle/walk/run/sit, with `call` or `assist` as the pet reaction. Confirm names against the actual downloaded GLB before setting exports.
