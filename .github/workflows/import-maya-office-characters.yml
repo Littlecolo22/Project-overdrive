@@ -2,7 +2,6 @@ name: Import Maya's Office character models
 
 on:
   workflow_dispatch:
-  push:
 
 permissions:
   contents: write
