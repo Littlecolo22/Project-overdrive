@@ -18,16 +18,17 @@ jobs:
         with:
           ref: main
 
-      - name: Download extracted Maya's Office asset artifact
+      - name: Download the four public Maya's Office source archives
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/Littlecolo22/Mayas-office-/actions/artifacts/15283754958/zip" \
-            -o /tmp/maya-office-assets.zip
           mkdir -p /tmp/maya-office-extracted
-          unzip -q /tmp/maya-office-assets.zip -d /tmp/maya-office-extracted
+          for part in 1 2 3 4; do
+            curl --fail --location --retry 3 \
+              "https://raw.githubusercontent.com/Littlecolo22/Mayas-office-/main/Maya_office_graphics_part${part}.zip" \
+              -o "/tmp/maya-office-part${part}.zip"
+            unzip -q "/tmp/maya-office-part${part}.zip" -d /tmp/maya-office-extracted
+          done
 
       - name: Install selected character models
         shell: bash
