@@ -65,7 +65,7 @@ func _build_room() -> void:
 func _build_workstations() -> void:
 	for side in [-1.0, 1.0]:
 		for row in range(2):
-			var x := side * 4.4
+			var x: float = side * 4.4
 			var z := 1.6 - float(row) * 4.0
 			var desk := Node3D.new()
 			desk.name = "Workstation_%s_%s" % [str(side), str(row)]
