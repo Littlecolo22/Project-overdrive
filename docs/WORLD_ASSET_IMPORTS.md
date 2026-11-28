@@ -1,41 +1,48 @@
-# World asset import plan
+# World asset import pipeline
 
-The manual **Import world asset packs** GitHub Actions workflow stages the first licensed GLB packs into the game repository. It is deliberately separate from the Android runtime build.
+## What is staged
 
-## Start the first import
+The **Import world asset packs** workflow downloads GLB models into `asset_source_library/` on branch `feature/world-asset-imports`. It does not place every model in live scenes. The source library is excluded from Android APK exports until individual models are selected, optimized, and moved into runtime asset folders.
 
+Run it from GitHub:
 1. Open the repository Actions tab.
 2. Select **Import world asset packs**.
-3. Choose **Run workflow** on branch `feature/world-asset-imports`.
-4. Leave all three import toggles enabled for the first pass.
-5. Wait for the job to finish. It downloads, unpacks, inventories, and commits GLBs into `assets/`.
+3. Choose **Run workflow** on `feature/world-asset-imports`.
+4. Keep the categories you want enabled. The first full import is expected to be a sizeable repository change.
+5. Wait for the workflow to download, validate GLB headers, preserve source/credit files, inventory the models, and commit them to the branch.
 
-Workflow: [Import world asset packs](../../actions/workflows/import-world-assets.yml)
+[Open the import workflow](../actions/workflows/import-world-assets.yml)
 
-## First import batch
+## Verified initial batches
 
-| Pack | Contents | License | Approx. source size |
-|---|---|---|---:|
-| Cats, parts 1–2 | 12 rigged realistic cats | CC BY 4.0 | 23 MB |
-| Dogs, parts 1–2 | 12 rigged realistic dogs | CC BY 4.0 | 25 MB |
-| Birds | 12 rigged birds | CC BY 4.0 | 14.2 MB |
-| Realistic cars, part 1 | 6 detailed vehicles | CC BY 4.0 | 14.2 MB |
-| Hand tools | 14 workshop tools | CC BY 4.0 | 2.9 MB |
+| Category | Collections | License / source |
+|---|---|---|
+| Realistic cats | 12 breeds, six animation clips each | Vinish.dev, CC BY 4.0 |
+| Realistic dogs | 12 breeds, six animation clips each | Vinish.dev, CC BY 4.0 |
+| Realistic birds | 12 species, six animation clips each | Vinish.dev, CC BY 4.0 |
+| Realistic cars | 12 original cars with interiors and separate wheel/steering nodes | Vinish.dev, CC BY 4.0 |
+| City environment | Commercial, suburban, industrial buildings; roads; modular buildings; nature | CodeLove collections, CC0 1.0 |
+| Vehicles | Car kit, train kit, watercraft kit, bikes/motorcycles | CodeLove collections, CC0 1.0 |
+| Human characters | 40 rigged adults and 71 rigged professions | CodeLove collections, MIT |
+| Props | Furniture, furniture bits, mini-market, food and restaurant objects | CodeLove collections, CC0 1.0 |
 
-Sources: [cats](https://vinish.dev/free-3d-models/cats), [dogs](https://vinish.dev/free-3d-models/dogs), [birds](https://vinish.dev/free-3d-models/birds), [realistic cars](https://vinish.dev/free-3d-models/realistic-cars), [hand tools](https://vinish.dev/free-3d-models/hand-tools).
+Vinish animal models are natural, rigged animal designs rather than cube pets. Cat and dog clips include idle, walk, trot, run, sit, and meow/bark; bird clips include idle, walk/hop, peck, call, fly, and glide. The 12 realistic cars are high-detail hero assets (about 115k–176k triangles each), so they must not be used unchanged for every traffic vehicle.
 
-The source packs are downloaded by GitHub Actions, not embedded in this setup commit. An import is only complete after the workflow succeeds and the GLB files appear in the repository.
+CodeLove collections provide downloadable GLB files and include collection license metadata. Human character collections are MIT, so retain their license/copyright notices. The other selected CodeLove collections are CC0. Do not mix in CodeLove's separate Cube Pets collection.
 
-## Godot/Android integration rules
+## Mobile performance and packaging
 
-- Keep imported models out of always-loaded scenes; instance them on demand.
-- Generate LOD0/LOD1/LOD2 and collision proxies before placing high-detail assets in streamed chunks.
-- Cap texture sizes for Android and compress textures for the Compatibility renderer.
-- Validate scale, forward axis, materials, skeletons, and animation names in Godot 4.
-- Keep original GLBs and attribution metadata; never overwrite source assets with optimized derivatives.
-- Human characters, cars, buildings, and animals need separate mobile LOD budgets.
-- Use natural, realistic animal silhouettes and textures; no cube/toy animal replacements.
+- Keep the full source library outside live gameplay folders.
+- `export_presets.cfg` excludes `asset_source_library/**` from Android builds. This prevents the entire download library from inflating the APK.
+- Select only a small set of hero models for close-up use; create simplified LODs for traffic, crowds, and distant buildings.
+- Reduce textures to 1K or below for most mobile assets and use Android-compatible texture compression.
+- Generate simplified collision meshes; do not use detailed render meshes as physics colliders.
+- Stream environment chunks and spawn NPCs/vehicles only near the player.
+- Test each GLB in Godot 4 before wiring it into a live scene. Check scale, orientation, materials, animation names, skeleton compatibility, and draw-call count.
+- Keep original downloaded GLBs and attribution records unchanged in the source library.
 
-## Full object catalog
+## Full object checklist
 
-The complete category checklist is stored in `assets/catalog/world_asset_manifest.json`. Missing models are marked as planned, not falsely represented as imported.
+The complete tools, structures, household objects, clothing, transportation, machines, communication devices, energy systems, medical/science objects, defense objects, food/agriculture equipment, art/play objects, trade objects, materials, and digital hardware checklist is in `assets/catalog/world_asset_manifest.json`.
+
+**Import status:** workflow and sources are configured; the actual binary import is not complete until the GitHub Actions workflow has run successfully.
