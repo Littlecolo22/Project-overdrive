@@ -425,7 +425,7 @@ func _add_rural_farm(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerator) -
 	fence_material.albedo_color = Color("#72543a")
 	for side in [-1.0, 1.0]:
 		for post_index in range(7):
-			var post_x := center_x + side * 48.0
+			var post_x: float = center_x + side * 48.0
 			var post_z := center_z - 38.0 + float(post_index) * 13.0
 			var post := MeshInstance3D.new()
 			var post_mesh := BoxMesh.new()
