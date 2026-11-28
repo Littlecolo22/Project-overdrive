@@ -439,4 +439,11 @@ func _spawn_store_clerk() -> void:
 	skin_material.albedo_color = Color("#bd8b68")
 	head.material_override = skin_material
 	clerk.add_child(head)
+	var clerk_collision := CollisionShape3D.new()
+	var clerk_shape := CapsuleShape3D.new()
+	clerk_shape.radius = 0.34
+	clerk_shape.height = 1.8
+	clerk_collision.shape = clerk_shape
+	clerk_collision.position.y = 0.9
+	clerk.add_child(clerk_collision)
 	add_child(clerk)
