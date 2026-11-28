@@ -6,11 +6,31 @@ const INTERACTABLE_SCRIPT := preload("res://scripts/interactable.gd")
 @export var station_name := "OVERDRIVE SUBWAY"
 
 var station_interior: Node3D
+var train_car: Node3D
+var train_clock := 0.0
 var is_building := false
 
 func _ready() -> void:
 	add_to_group("world_interactable")
 	monitoring = true
+
+func _process(delta: float) -> void:
+	if train_car == null or not is_instance_valid(train_car):
+		return
+	train_clock = fposmod(train_clock + delta, 40.0)
+	var train_z := 0.0
+	if train_clock < 8.0:
+		train_z = lerpf(-17.0, 0.0, _ease_in_out(train_clock / 8.0))
+	elif train_clock < 20.0:
+		train_z = 0.0
+	elif train_clock < 28.0:
+		train_z = lerpf(0.0, 17.0, _ease_in_out((train_clock - 20.0) / 8.0))
+	else:
+		train_z = 17.0
+	train_car.position.z = train_z
+
+func _ease_in_out(value: float) -> float:
+	return value * value * (3.0 - 2.0 * value)
 
 func get_prompt() -> String:
 	return "Enter subway station"
@@ -48,10 +68,17 @@ func _build_station_interior() -> void:
 	_add_visual_box(station_interior, Vector3(0, 0.03, 0), Vector3(15, 0.08, 34), tile_material)
 	for rail_x in [-4.0, 4.0]:
 		_add_visual_box(station_interior, Vector3(rail_x, 0.18, 0), Vector3(0.22, 0.22, 36), rail_material)
-	_add_visual_box(station_interior, Vector3(0, 2.0, 0), Vector3(4.2, 3.8, 25), train_material)
-	_add_visual_box(station_interior, Vector3(0, 4.05, 0), Vector3(3.5, 0.25, 24), wall_material)
-	for window_z in [-8.0, -2.5, 3.0, 8.0]:
-		_add_visual_box(station_interior, Vector3(2.13, 2.45, window_z), Vector3(0.06, 1.0, 3.8), tile_material)
+	train_car = Node3D.new()
+	train_car.name = "ScheduledSubwayTrain"
+	station_interior.add_child(train_car)
+	_add_visual_box(train_car, Vector3(0, 2.0, 0), Vector3(4.2, 3.8, 15), train_material)
+	_add_visual_box(train_car, Vector3(0, 4.0, 0), Vector3(3.7, 0.25, 14.5), wall_material)
+	for window_z in [-5.2, -1.8, 1.8, 5.2]:
+		_add_visual_box(train_car, Vector3(2.13, 2.45, window_z), Vector3(0.06, 1.0, 2.4), tile_material)
+	for door_z in [-3.5, 3.5]:
+		_add_visual_box(train_car, Vector3(2.15, 1.9, door_z), Vector3(0.08, 2.5, 1.1), wall_material)
+	_add_visual_box(train_car, Vector3(2.18, 0.75, -7.52), Vector3(0.08, 0.32, 0.32), tile_material)
+	_add_visual_box(train_car, Vector3(2.18, 0.75, 7.52), Vector3(0.08, 0.32, 0.32), tile_material)
 	var station_label := Label3D.new()
 	station_label.text = station_name + "\nPLATFORM 1"
 	station_label.font_size = 42
