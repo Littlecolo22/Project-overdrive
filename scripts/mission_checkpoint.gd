@@ -11,6 +11,12 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MissionHUD"
 	add_child(layer)
+	var checkpoint_material := StandardMaterial3D.new()
+	checkpoint_material.albedo_color = Color("#35dc83")
+	checkpoint_material.emission_enabled = true
+	checkpoint_material.emission = Color("#1caa62")
+	checkpoint_material.emission_energy_multiplier = 1.1
+	marker.material_override = checkpoint_material
 	status_label = Label.new()
 	status_label.position = Vector2(18, 54)
 	status_label.text = "FIRST DRIVE  |  Reach the green checkpoint"
