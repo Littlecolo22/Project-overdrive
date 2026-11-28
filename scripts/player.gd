@@ -12,6 +12,7 @@ class_name OverdrivePlayer
 @onready var body_visual: MeshInstance3D = $BodyVisual
 
 const MOBILE_CONTROLS := preload("res://scripts/mobile_controls.gd")
+const ANIMAL_SCRIPT := preload("res://scripts/animal.gd")
 var first_person := false
 var camera_mode := 2
 var is_in_elevator := false
@@ -28,6 +29,7 @@ var is_sitting := false
 var is_lying := false
 var cash_balance := 0
 var inventory: Array[String] = []
+var pets: Array[Dictionary] = []
 var equipped_weapon := ""
 var interaction_label: Label3D
 var mobile_controls_ref: OverdriveMobileControls
@@ -38,6 +40,7 @@ var right_arm: Node3D
 func _ready() -> void:
 	add_to_group("player")
 	_load_progress()
+	_restore_saved_pets()
 	_apply_camera_visibility()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -374,6 +377,10 @@ func _load_progress() -> void:
 		if not inventory.has(item_name):
 			inventory.append(item_name)
 	equipped_weapon = str(config.get_value("progress", "equipped_weapon", ""))
+	pets.clear()
+	for saved_pet in config.get_value("progress", "pets", []):
+		if saved_pet is Dictionary:
+			pets.append(saved_pet)
 	if not inventory.has(equipped_weapon):
 		equipped_weapon = inventory[0] if not inventory.is_empty() else ""
 
@@ -382,9 +389,36 @@ func _save_progress() -> void:
 	config.set_value("progress", "cash", cash_balance)
 	config.set_value("progress", "inventory", inventory)
 	config.set_value("progress", "equipped_weapon", equipped_weapon)
+	config.set_value("progress", "pets", pets)
 	var error := config.save("user://progress.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error_string(error))
+
+func add_pet(species: String, preferred_name: String) -> String:
+	var assigned_name := preferred_name
+	var suffix := 2
+	while _has_pet_name(assigned_name):
+		assigned_name = preferred_name + " " + str(suffix)
+		suffix += 1
+	pets.append({"species": species, "name": assigned_name})
+	_save_progress()
+	return assigned_name
+
+func _has_pet_name(value: String) -> bool:
+	for pet_data in pets:
+		if str(pet_data.get("name", "")) == value:
+			return true
+	return false
+
+func _restore_saved_pets() -> void:
+	for index in range(pets.size()):
+		var pet_data: Dictionary = pets[index]
+		var pet := ANIMAL_SCRIPT.new() as Node3D
+		pet.set("species", str(pet_data.get("species", "dog")))
+		pet.set("pet_name", str(pet_data.get("name", "Buddy")))
+		pet.position = Vector3(1.5 + float(index % 3) * 0.8, 0.0, 1.8 + float(index / 3) * 0.8)
+		add_child(pet)
+		pet.call_deferred("set_tamed", self)
 
 func perform_gesture(gesture: String) -> void:
 	show_interaction_message("Gesture: " + gesture.replace("_", " ").capitalize())
