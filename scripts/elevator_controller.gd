@@ -7,6 +7,8 @@ class_name OverdriveElevatorController
 var cabin: Node3D
 var left_door: MeshInstance3D
 var right_door: MeshInstance3D
+var floor_indicator: Label3D
+var travel_indicator: Label3D
 var current_floor := 0
 var menu_layer: CanvasLayer
 var active_actor: Node3D
@@ -21,9 +23,13 @@ func _build_cabin() -> void:
 	cabin.name = "ElevatorCabin"
 	add_child(cabin)
 	_box(cabin, Vector3(0, 0.08, 0), Vector3(2.8, 0.16, 2.8), Color("#626a70"))
+	_add_cabin_collision(Vector3(0, 0.0, 0), Vector3(2.8, 0.18, 2.8))
 	_box(cabin, Vector3(0, 1.45, -1.35), Vector3(2.8, 2.9, 0.12), Color("#4d5962"))
+	_add_cabin_collision(Vector3(0, 1.45, -1.35), Vector3(2.8, 2.9, 0.12))
 	_box(cabin, Vector3(-1.35, 1.45, 0), Vector3(0.12, 2.9, 2.8), Color("#68747b"))
+	_add_cabin_collision(Vector3(-1.35, 1.45, 0), Vector3(0.12, 2.9, 2.8))
 	_box(cabin, Vector3(1.35, 1.45, 0), Vector3(0.12, 2.9, 2.8), Color("#68747b"))
+	_add_cabin_collision(Vector3(1.35, 1.45, 0), Vector3(0.12, 2.9, 2.8))
 	left_door = _box(cabin, Vector3(-0.69, 1.45, 1.35), Vector3(1.38, 2.9, 0.1), Color("#9aa4aa"))
 	right_door = _box(cabin, Vector3(0.69, 1.45, 1.35), Vector3(1.38, 2.9, 0.1), Color("#9aa4aa"))
 	_box(cabin, Vector3(0, 2.92, 0), Vector3(2.8, 0.12, 2.8), Color("#8a969c"))
@@ -38,6 +44,20 @@ func _build_cabin() -> void:
 	panel.position = Vector3(0, 2.35, -1.27)
 	panel.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	cabin.add_child(panel)
+	floor_indicator = Label3D.new()
+	floor_indicator.name = "FloorIndicator"
+	floor_indicator.text = "G"
+	floor_indicator.font_size = 42
+	floor_indicator.position = Vector3(0, 2.05, -1.265)
+	floor_indicator.modulate = Color("#65d8ff")
+	cabin.add_child(floor_indicator)
+	travel_indicator = Label3D.new()
+	travel_indicator.name = "TravelStatus"
+	travel_indicator.text = "DOORS OPEN"
+	travel_indicator.font_size = 14
+	travel_indicator.position = Vector3(0, 1.7, -1.265)
+	travel_indicator.modulate = Color("#dce8ee")
+	cabin.add_child(travel_indicator)
 
 func call_from_floor(actor: Node, requested_floor: int) -> void:
 	if traveling or not actor is Node3D:
@@ -49,6 +69,7 @@ func call_from_floor(actor: Node, requested_floor: int) -> void:
 		_board_at_floor(requested)
 		return
 	traveling = true
+	travel_indicator.text = "TRAVELING TO %d" % (requested + 1)
 	var approach := create_tween()
 	approach.tween_property(left_door, "position:x", -0.02, 0.3)
 	approach.parallel().tween_property(right_door, "position:x", 0.02, 0.3)
@@ -56,6 +77,8 @@ func call_from_floor(actor: Node, requested_floor: int) -> void:
 	approach.tween_property(cabin, "position:y", float(requested) * floor_height, maxf(0.8, absf(float(requested - current_floor)) * 0.75))
 	approach.tween_callback(func():
 		current_floor = requested
+		_update_floor_display()
+		travel_indicator.text = "DOORS OPEN"
 		traveling = false
 		_board_at_floor(requested)
 	)
@@ -64,6 +87,7 @@ func _board_at_floor(floor_index: int) -> void:
 	if not is_instance_valid(active_actor):
 		return
 	current_floor = floor_index
+	_update_floor_display()
 	var board_position := global_position + Vector3(0, float(floor_index) * floor_height + 1.0, 0.35)
 	var board_tween := create_tween()
 	board_tween.tween_property(active_actor, "global_position", board_position, 0.28)
@@ -134,6 +158,7 @@ func _choose_floor(destination_floor: int) -> void:
 		_cancel_picker()
 		return
 	traveling = true
+	travel_indicator.text = "TRAVELING TO %d" % (destination_floor + 1)
 	active_actor.set("is_in_elevator", true)
 	var destination_y := float(destination_floor) * floor_height
 	var actor_target := active_actor.global_position
@@ -146,12 +171,29 @@ func _choose_floor(destination_floor: int) -> void:
 	tween.parallel().tween_property(active_actor, "global_position", actor_target, maxf(0.8, absf(float(destination_floor - current_floor)) * 0.85))
 	tween.tween_callback(func():
 		current_floor = destination_floor
+		_update_floor_display()
+		travel_indicator.text = "DOORS OPEN"
 		traveling = false
 		_open_doors()
 		if is_instance_valid(active_actor):
 			active_actor.set("is_in_elevator", false)
 			active_actor.call("show_interaction_message", "Arrived at floor %d" % (current_floor + 1))
 	)
+
+func _update_floor_display() -> void:
+	if floor_indicator:
+		floor_indicator.text = "G" if current_floor == 0 else str(current_floor + 1)
+
+func _add_cabin_collision(center: Vector3, dimensions: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "CabinCollision"
+	body.position = center
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = dimensions
+	collision.shape = shape
+	body.add_child(collision)
+	cabin.add_child(body)
 
 func _open_doors() -> void:
 	if left_door == null or right_door == null:
