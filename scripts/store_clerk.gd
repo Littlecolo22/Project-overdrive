@@ -8,21 +8,72 @@ var handshake_count := 0
 var conversation_count := 0
 var player_ref: Node3D
 var message_tag: Label3D
+var health := 100.0
+var is_dead := false
+var _death_tween: Tween
 
 func _ready() -> void:
 	add_to_group("interactable_npc")
 	add_to_group("world_interactable")
+	add_to_group("pedestrians")
 	_build_name_tag()
 
+
+func apply_damage(amount: float, impact_world_position: Vector3, fatal: bool = false) -> void:
+	if is_dead or amount <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	if fatal or health <= 0.0:
+		die(impact_world_position)
+		return
+	var away := global_position - impact_world_position
+	away.y = 0.0
+	if away.length_squared() > 0.001:
+		var shove := away.normalized() * 1.1
+		var tween := create_tween()
+		tween.tween_property(self, "position", position + shove, 0.12)
+		tween.tween_property(self, "position", position, 0.22)
+	rotation.x = -0.12
+	var flinch := create_tween()
+	flinch.tween_property(self, "rotation:x", 0.0, 0.22)
+
+func die(impact_world_position: Vector3 = Vector3.ZERO) -> void:
+	if is_dead:
+		return
+	is_dead = true
+	health = 0.0
+	collision_layer = 0
+	var away := global_position - impact_world_position
+	var fall_rotation := 1.2 if away.z >= 0.0 else -1.2
+	_death_tween = create_tween()
+	_death_tween.tween_property(self, "rotation:x", fall_rotation, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_death_tween.parallel().tween_property(self, "position:y", -0.45, 0.42)
+	if message_tag:
+		message_tag.visible = false
+
+func revive(new_health: float = 100.0) -> void:
+	if not is_dead:
+		return
+	is_dead = false
+	health = maxf(1.0, new_health)
+	collision_layer = 1
+	rotation = Vector3.ZERO
+	position.y = 0.0
+	if message_tag:
+		message_tag.visible = true
+
 func get_prompt() -> String:
+	if is_dead:
+		return ""
 	if not greeted:
 		return "Greet Jordan"
 	if handshake_count == 0:
 		return "Shake hands"
 	return "Talk to Jordan"
 
+	
 func interact(actor: Node) -> void:
-	if actor == null:
+	if actor == null or is_dead:
 		return
 	player_ref = actor as Node3D
 	if player_ref:
