@@ -22,6 +22,11 @@ var mobile_jump_requested := false
 var mobile_look_sensitivity := 0.004
 var details_root: Node3D
 var current_vehicle: OverdriveVehicle
+var is_sitting := false
+var cash_balance := 0
+var inventory: Array[String] = []
+var equipped_weapon := ""
+var interaction_label: Label3D
 
 func _ready() -> void:
 	add_to_group("player")
@@ -148,6 +153,9 @@ func _build_character_details(skin: String, hairstyle: String, hair_color: Strin
 
 
 func _try_interact() -> void:
+	if is_sitting:
+		stand_up()
+		return
 	if current_vehicle != null:
 		current_vehicle.exit_vehicle()
 		return
@@ -159,9 +167,20 @@ func _try_interact() -> void:
 			if distance < nearest_distance and candidate.driver == null:
 				nearest = candidate
 				nearest_distance = distance
-	if nearest != null:
-		current_vehicle = nearest
-		nearest.enter(self)
+\tif nearest != null:
+\t\tcurrent_vehicle = nearest
+\t\tnearest.enter(self)
+\t\treturn
+\tvar nearest_object: OverdriveInteractable
+\tvar object_distance := 3.2
+\tfor candidate in get_tree().get_nodes_in_group("world_interactable"):
+\t\tif candidate is OverdriveInteractable:
+\t\t\tvar distance := global_position.distance_to(candidate.global_position)
+\t\t\tif distance < object_distance:
+\t\t\t\tnearest_object = candidate
+\t\t\t\tobject_distance = distance
+\tif nearest_object != null:
+\t\tnearest_object.interact(self)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
@@ -180,7 +199,49 @@ func toggle_camera() -> void:
 	spring_arm.spring_length = 0.08 if first_person else 5.0
 	camera.position = Vector3(0, 0.08, 0) if first_person else Vector3.ZERO
 
+func sit_at(world_position: Vector3, facing: float) -> void:
+	is_sitting = true
+	velocity = Vector3.ZERO
+	global_position = world_position
+	rotation.y = facing
+	if body_visual:
+		body_visual.rotation.x = deg_to_rad(-72)
+	show_interaction_message("Press INTERACT to stand")
+
+func stand_up() -> void:
+	is_sitting = false
+	global_position += transform.basis.x * 0.65
+	if body_visual:
+		body_visual.rotation.x = 0.0
+	show_interaction_message("Standing")
+
+func add_cash(amount: int) -> void:
+	cash_balance += amount
+	show_interaction_message("Cash: $%d" % cash_balance)
+
+func add_weapon(weapon: String) -> void:
+	if not inventory.has(weapon):
+		inventory.append(weapon)
+	equipped_weapon = weapon
+
+func perform_gesture(gesture: String) -> void:
+	show_interaction_message("Gesture: " + gesture.replace("_", " ").capitalize())
+
+func show_interaction_message(message: String) -> void:
+	if interaction_label == null:
+		interaction_label = Label3D.new()
+		interaction_label.name = "InteractionMessage"
+		interaction_label.position = Vector3(0, 2.45, 0)
+		interaction_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		interaction_label.font_size = 28
+		interaction_label.outline_size = 6
+		add_child(interaction_label)
+	interaction_label.text = message
+
 func _physics_process(delta: float) -> void:
+	if is_sitting or (current_vehicle != null and current_vehicle.driver == self):
+		velocity = Vector3.ZERO
+		return
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	if (Input.is_action_just_pressed("jump") or mobile_jump_requested) and is_on_floor():
