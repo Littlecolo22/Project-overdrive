@@ -1,7 +1,7 @@
 extends Area3D
 class_name OverdriveInteractable
 
-@export_enum("door", "seat", "cash_register", "weapon_pickup", "handshake") var interaction_type := "door"
+@export_enum("door", "seat", "cash_register", "weapon_pickup", "handshake", "computer") var interaction_type := "door"
 @export var prompt := "Interact"
 @export var one_time := false
 @export var cash_reward := 250
@@ -11,6 +11,7 @@ class_name OverdriveInteractable
 
 var used := false
 var opened := false
+var powered_on := false
 
 func _ready() -> void:
 	add_to_group("world_interactable")
@@ -27,6 +28,8 @@ func get_prompt() -> String:
 		return "Pick up " + weapon_name if not used else "Collected"
 	if interaction_type == "handshake":
 		return "Shake hands"
+	if interaction_type == "computer":
+		return "Turn off computer" if powered_on else "Use computer"
 	return prompt
 
 func interact(actor: Node) -> void:
@@ -64,6 +67,9 @@ func interact(actor: Node) -> void:
 			if actor.has_method("perform_gesture"):
 				actor.perform_gesture("handshake")
 			_feedback(actor, "Handshake")
+		"computer":
+			powered_on = not powered_on
+			_feedback(actor, "Computer powered on" if powered_on else "Computer shut down")
 
 func _feedback(actor: Node, message: String) -> void:
 	if actor.has_method("show_interaction_message"):
