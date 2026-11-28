@@ -60,10 +60,16 @@ func _build_chunk(key: Vector2i) -> Node3D:
 	building_material.roughness = 0.86
 	var park_material := StandardMaterial3D.new()
 	park_material.albedo_color = Color("#426b4b")
-	for lot_x in range(4):
-		for lot_z in range(4):
-			var local_x := 64.0 + float(lot_x) * 128.0
-			var local_z := 64.0 + float(lot_z) * 128.0
+	var first_block_x := floori(chunk.position.x / 160.0)
+	var last_block_x := floori((chunk.position.x + chunk_size) / 160.0)
+	var first_block_z := floori(chunk.position.z / 160.0)
+	var last_block_z := floori((chunk.position.z + chunk_size) / 160.0)
+	for lot_x in range(first_block_x, last_block_x + 1):
+		for lot_z in range(first_block_z, last_block_z + 1):
+			var local_x := float(lot_x) * 160.0 + 80.0 - chunk.position.x
+			var local_z := float(lot_z) * 160.0 + 80.0 - chunk.position.z
+			if local_x < 0.0 or local_x >= chunk_size or local_z < 0.0 or local_z >= chunk_size:
+				continue
 			var world_x := chunk.position.x + local_x
 			var world_z := chunk.position.z + local_z
 			# A wide river separates the western waterfront from the central city.
@@ -74,8 +80,8 @@ func _build_chunk(key: Vector2i) -> Node3D:
 			else:
 				var height_range := _height_range(district)
 				var height := rng.randf_range(height_range.x, height_range.y)
-				var width := rng.randf_range(58.0, 88.0)
-				var depth := rng.randf_range(58.0, 88.0)
+				var width := rng.randf_range(92.0, 126.0)
+				var depth := rng.randf_range(92.0, 126.0)
 				_add_building(chunk, Vector3(local_x, height * 0.5, local_z), Vector3(width, height, depth), building_material, rng)
 	_add_chunk_waterfront(chunk, key)
 	return chunk
@@ -86,32 +92,36 @@ func _add_chunk_roads(chunk: Node3D) -> void:
 	road_material.roughness = 1.0
 	var sidewalk_material := StandardMaterial3D.new()
 	sidewalk_material.albedo_color = Color("#777d80")
-	for lane in range(5):
-		var offset := float(lane) * 128.0
+	var first_x := floori(chunk.position.x / 160.0)
+	var last_x := floori((chunk.position.x + chunk_size) / 160.0)
+	var first_z := floori(chunk.position.z / 160.0)
+	var last_z := floori((chunk.position.z + chunk_size) / 160.0)
+	for road_index in range(first_x, last_x + 1):
+		var local_x := float(road_index) * 160.0 - chunk.position.x
 		var north_south := MeshInstance3D.new()
 		var vertical_mesh := BoxMesh.new()
 		vertical_mesh.size = Vector3(15.0, 0.12, chunk_size)
 		north_south.mesh = vertical_mesh
-		north_south.position = Vector3(offset, 0.015, chunk_size * 0.5)
+		north_south.position = Vector3(local_x, 0.015, chunk_size * 0.5)
 		north_south.material_override = road_material
 		chunk.add_child(north_south)
+		for side in [-1.0, 1.0]:
+			var walk := MeshInstance3D.new()
+			var walk_mesh := BoxMesh.new()
+			walk_mesh.size = Vector3(3.5, 0.18, chunk_size)
+			walk.mesh = walk_mesh
+			walk.position = Vector3(local_x + side * 10.0, 0.12, chunk_size * 0.5)
+			walk.material_override = sidewalk_material
+			chunk.add_child(walk)
+	for road_index in range(first_z, last_z + 1):
+		var local_z := float(road_index) * 160.0 - chunk.position.z
 		var east_west := MeshInstance3D.new()
 		var horizontal_mesh := BoxMesh.new()
 		horizontal_mesh.size = Vector3(chunk_size, 0.12, 15.0)
 		east_west.mesh = horizontal_mesh
-		east_west.position = Vector3(chunk_size * 0.5, 0.015, offset)
+		east_west.position = Vector3(chunk_size * 0.5, 0.015, local_z)
 		east_west.material_override = road_material
 		chunk.add_child(east_west)
-		# Sidewalk strips run beside the two principal streets in each streamed tile.
-		if lane == 0:
-			for side in [-1.0, 1.0]:
-				var walk := MeshInstance3D.new()
-				var walk_mesh := BoxMesh.new()
-				walk_mesh.size = Vector3(4.0, 0.18, chunk_size)
-				walk.mesh = walk_mesh
-				walk.position = Vector3(offset + side * 11.0, 0.12, chunk_size * 0.5)
-				walk.material_override = sidewalk_material
-				chunk.add_child(walk)
 
 func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material, rng: RandomNumberGenerator) -> void:
 	var building := StaticBody3D.new()
@@ -191,6 +201,23 @@ func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 	water_material.roughness = 0.24
 	water.material_override = water_material
 	chunk.add_child(water)
+	# Elevated cross-river road links repeat along the waterfront corridor.
+	var first_bridge := floori(chunk.position.z / 2048.0) - 1
+	var last_bridge := floori((chunk.position.z + chunk_size) / 2048.0) + 1
+	for bridge_index in range(first_bridge, last_bridge + 1):
+		var bridge_world_z := float(bridge_index) * 2048.0
+		var bridge_local_z := bridge_world_z - chunk.position.z
+		if bridge_local_z < 0.0 or bridge_local_z > chunk_size:
+			continue
+		var deck := MeshInstance3D.new()
+		var deck_mesh := BoxMesh.new()
+		deck_mesh.size = Vector3(430.0, 1.0, 20.0)
+		deck.mesh = deck_mesh
+		deck.position = Vector3(-4300.0 - chunk_left, 1.1, bridge_local_z)
+		var deck_material := StandardMaterial3D.new()
+		deck_material.albedo_color = Color("#777b80")
+		deck.material_override = deck_material
+		chunk.add_child(deck)
 
 func _district_for(world_position: Vector3) -> String:
 	var x := world_position.x
