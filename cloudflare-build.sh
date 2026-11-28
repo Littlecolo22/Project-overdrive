@@ -35,11 +35,16 @@ mv /tmp/index.optimized.wasm build/web/index.wasm
 # the matching Content-Encoding header so browsers transparently decompress it.
 gzip -9 -c build/web/index.wasm > /tmp/index.wasm.gz
 mv /tmp/index.wasm.gz build/web/index.wasm
+
+# Avoid stale JavaScript/WebAssembly/PCK combinations after a Pages deployment.
+# The wasm is served pre-compressed, so its encoding and MIME type must match.
 cat > build/web/_headers <<'HEADERS'
+/*
+  Cache-Control: no-store, no-cache, must-revalidate
 /index.wasm
   Content-Type: application/wasm
   Content-Encoding: gzip
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: no-store, no-cache, must-revalidate
 HEADERS
 
 WASM_BYTES=$(stat -c%s build/web/index.wasm)
