@@ -32,6 +32,7 @@ var label: Label3D
 var rigged_model_root: Node3D
 var rigged_animation_player: AnimationPlayer
 var _last_rigged_clip: StringName = &""
+var _reaction_time_remaining := 0.0
 
 func _ready() -> void:
 	add_to_group("world_interactable")
@@ -128,7 +129,7 @@ func _process(delta: float) -> void:
 	else:
 		_roam_wild(delta)
 	_animate_body()
-	_update_rigged_animation()
+	_update_rigged_animation(delta)
 
 func _load_rigged_model() -> void:
 	if rigged_model_scene == null:
@@ -160,8 +161,13 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 			return found
 	return null
 
-func _update_rigged_animation() -> void:
+	_reaction_time_remaining = maxf(0.0, _reaction_time_remaining - delta)
+
+func _update_rigged_animation(delta: float) -> void:
 	if rigged_animation_player == null or not is_instance_valid(rigged_animation_player):
+		return
+	if _reaction_time_remaining > 0.0 and rigged_pet_clip != &"":
+		_play_rigged_clip(rigged_pet_clip)
 		return
 	var clip := rigged_idle_clip
 	var moving := false
@@ -244,8 +250,10 @@ func _animate_body() -> void:
 	for index in range(wings.size()):
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
 
+	
 func _play_reaction() -> void:
 	if rigged_animation_player != null and rigged_pet_clip != &"":
+		_reaction_time_remaining = 0.9
 		_play_rigged_clip(rigged_pet_clip)
 	if body_root == null:
 		return
