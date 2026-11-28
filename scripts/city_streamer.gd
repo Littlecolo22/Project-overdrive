@@ -315,7 +315,7 @@ func _add_rural_river(chunk: Node3D) -> void:
 		water.material_override = material
 		chunk.add_child(water)
 	# A short cascade and plunge pool make selected river bends visibly change elevation.
-	if abs(chunk.position.z / chunk_size) % 6 == 0:
+	if posmod(absi(floori(chunk.position.z / chunk_size)), 6) == 0:
 		var fall_z := 252.0
 		var fall_world_z := chunk.position.z + fall_z
 		var fall_x := 850.0 + sin(fall_world_z * 0.00038) * 4300.0
