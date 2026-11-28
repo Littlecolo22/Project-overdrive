@@ -11,6 +11,7 @@ const ANIMAL_SCRIPT := preload("res://scripts/animal.gd")
 
 var focus: Node3D
 var loaded_chunks: Dictionary = {}
+var pending_chunks: Array[Vector2i] = []
 var last_center := Vector2i(999999, 999999)
 
 func set_focus(target: Node3D) -> void:
@@ -22,6 +23,12 @@ func _process(_delta: float) -> void:
 		var center := _chunk_at(focus.global_position)
 		if center != last_center:
 			_refresh_chunks(false)
+	# Build one district chunk per frame instead of creating the entire
+	# surrounding city in a single frame during startup.
+	if not pending_chunks.is_empty():
+		var key: Vector2i = pending_chunks.pop_front()
+		if not loaded_chunks.has(key):
+			loaded_chunks[key] = _build_chunk(key)
 
 func _chunk_at(position: Vector3) -> Vector2i:
 	return Vector2i(floori(position.x / chunk_size), floori(position.z / chunk_size))
@@ -34,6 +41,7 @@ func _refresh_chunks(force: bool) -> void:
 		return
 	last_center = center
 	var needed: Dictionary = {}
+	pending_chunks.clear()
 	for x in range(center.x - load_radius, center.x + load_radius + 1):
 		for z in range(center.y - load_radius, center.y + load_radius + 1):
 			if absf(float(x) * chunk_size) > world_half_extent or absf(float(z) * chunk_size) > world_half_extent:
@@ -41,7 +49,7 @@ func _refresh_chunks(force: bool) -> void:
 			var key := Vector2i(x, z)
 			needed[key] = true
 			if not loaded_chunks.has(key):
-				loaded_chunks[key] = _build_chunk(key)
+				pending_chunks.append(key)
 	for key in loaded_chunks.keys():
 		if not needed.has(key):
 			var old_chunk: Node3D = loaded_chunks[key]
