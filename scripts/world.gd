@@ -25,10 +25,41 @@ func _ready() -> void:
 	_build_asset_pack_menu()
 
 func _build_lighting() -> void:
+	# Mobile-friendly cinematic environment: procedural sky, distance haze and filmic toning.
+	var world_environment := WorldEnvironment.new()
+	world_environment.name = "WorldRenderEnvironment"
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color("#24506f")
+	sky_material.sky_horizon_color = Color("#a8c4d0")
+	sky_material.ground_bottom_color = Color("#26343c")
+	sky_material.ground_horizon_color = Color("#8b9b9e")
+	sky_material.sun_angle_max = 18.0
+	sky.sky_material = sky_material
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 0.62
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.adjustment_enabled = true
+	environment.adjustment_brightness = 1.04
+	environment.adjustment_contrast = 1.08
+	environment.adjustment_saturation = 1.1
+	environment.fog_enabled = true
+	environment.fog_light_color = Color("#a9c1c9")
+	environment.fog_density = 0.000025
+	world_environment.environment = environment
+	add_child(world_environment)
 	var sun := DirectionalLight3D.new()
+	sun.name = "SunKeyLight"
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
+	sun.light_color = Color("#fff0d8")
+	sun.light_energy = 1.15
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 110.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(sun)
 
 func _build_ground() -> void:
