@@ -4,8 +4,8 @@ An original, New York-inspired open-world action/driving game foundation.
 
 ## Current project systems
 - Godot 4 project configured for the mobile Compatibility renderer.
-- Massive procedural city blockout on a roughly 2.2 km square ground plane.
-- Borough-inspired building-height zones, road corridors, river corridor and bridge blockouts.
+- Procedural open-world footprint targeting roughly 28 km × 28 km (784 km²), with five borough-inspired district zones. Nearby 512 m city chunks stream around the player; distant chunks unload to limit Android memory and rendering load.
+- Borough-inspired building-height zones: dense Manhattan-style high-rise core, mixed Brooklyn/Bronx/Queens neighborhoods, and lower-density Staten Island-style edges. Procedural block grid, parks, street corridors and a western waterfront river corridor.
 - Building facade window details, avenue sidewalks, streetlights, painted lane dividers and crosswalks.
 - Ambient AI street traffic with twelve procedural cars, signalized intersections and posted STOP signs; vehicles stop fully at signs, obey red/green lights, maintain following distance and yield to pedestrians in crosswalks.
 - Eighteen sidewalk pedestrian NPCs with simple patrol movement plus four NPCs crossing the avenue on marked crosswalks.
@@ -31,13 +31,13 @@ An original, New York-inspired open-world action/driving game foundation.
 4. Android: landscape touch joystick on the left, drag the right side to look, and use CAM / JUMP / SPRINT buttons on the right.
 
 ## Important prototype limitations
-The city is procedural greybox geometry, not final realistic art. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. The interaction demo is a greybox test: it does not yet include realistic hand/finger animation, a rigged handshake NPC, detailed interiors, full inventory UI, weapon firing/reloading, witness AI, police response, advanced pedestrian navigation or schedules, full traffic routing/turning, advanced collision avoidance, pedestrian schedules, police response or multiplayer. Traffic lights currently alternate simple green phases by road axis; traffic following and crosswalk yielding are early prototype behaviors.
+The city is procedural greybox geometry, not final realistic art. The 28 km × 28 km footprint is a playable-world target, not a street-accurate reproduction of every New York City block. The streamer currently loads a 3 × 3 neighborhood of 512 m chunks around the player and unloads distant chunks; district layouts are procedural approximations. The character is a simple placeholder mesh with basic visual variations, not a fully rigged human model. Roads, rivers, bridges and buildings need further collision, navigation, textures, LODs and optimization passes. The interaction demo is a greybox test: it does not yet include realistic hand/finger animation, a rigged handshake NPC, detailed interiors, full inventory UI, weapon firing/reloading, witness AI, police response, advanced pedestrian navigation or schedules, full traffic routing/turning, advanced collision avoidance, pedestrian schedules, police response or multiplayer. Traffic lights currently alternate simple green phases by road axis; traffic following and crosswalk yielding are early prototype behaviors.
 
 ## Android export
 Install export templates matching your Godot editor version, configure Android SDK/JDK paths, create an Android export preset, then export an APK. A release signing keystore is needed for distribution. This project has not yet been compiled or tested on a physical Android device.
 
 ## Performance plan
-The project uses Godot's Compatibility renderer. Before expanding the map further, implement district streaming, object pooling, visibility/LOD management, low-cost materials, baked lighting and quality tiers. A massive open world must not load every detailed asset simultaneously on a phone.
+The project uses Godot's Compatibility renderer. The initial district streamer loads only nearby 512 m chunks (a 3 × 3 neighborhood by default). Next performance work: object pooling, visibility/LOD management, occlusion, baked lighting, traffic/pedestrian population budgets and selectable Android quality tiers. A massive open world must not load every detailed asset simultaneously on a phone.
 
 ## GitHub Actions Android build
 This repository includes `.github/workflows/android-apk.yml`. After pushing to `main`, GitHub Actions exports a debug-signed Android APK and uploads it as the `PROJECT-OVERDRIVE-Android-APK` workflow artifact. You can also start it manually from the Actions tab using **Build PROJECT OVERDRIVE Android APK**.
