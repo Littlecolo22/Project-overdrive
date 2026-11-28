@@ -46,6 +46,10 @@ func get_models(category: String = "") -> Array[Dictionary]:
 		for root in MODEL_ROOTS:
 			if asset_path.begins_with(root + "/"):
 				relative = asset_path.trim_prefix(root + "/")
+				if root == "user://asset_packs":
+					var pack_separator := relative.find("/")
+					if pack_separator >= 0:
+						relative = relative.substr(pack_separator + 1)
 				break
 		var asset_category := relative.get_base_dir()
 		if category.is_empty() or asset_category == category or asset_category.begins_with(category + "/"):
