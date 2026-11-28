@@ -123,8 +123,8 @@ func _process(delta: float) -> void:
 			needs_clock = 0.0
 			hunger = maxf(0.0, hunger - 0.35)
 			happiness = maxf(0.0, happiness - 0.2)
-			if is_instance_valid(pet_owner) and pet_owner.has_method("save_progress"):
-				pet_owner.save_progress()
+			if is_instance_valid(pet_owner) and pet_owner.has_method("save_pet_state"):
+				pet_owner.save_pet_state(self)
 	if is_tamed and is_instance_valid(pet_owner):
 		if not is_staying:
 			_follow_owner(delta)
@@ -182,6 +182,9 @@ func _animate_body() -> void:
 		tail.rotation.z = sin(animation_clock * (10.0 if is_playing else 4.0)) * (0.58 if species == "dog" else 0.3)
 	for index in range(wings.size()):
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
+
+func play_reaction() -> void:
+	_play_reaction()
 
 func _play_reaction() -> void:
 	if body_root == null:
