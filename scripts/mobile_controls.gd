@@ -21,7 +21,9 @@ var interact_button: Button
 func _ready() -> void:
 	add_to_group("mobile_controls")
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_PASS
+	_sync_touch_layout()
+	get_viewport().size_changed.connect(_sync_touch_layout)
 	if not OS.has_feature("mobile"):
 		visible = false
 	jump_button = _make_button("JUMP", Vector2(0.88, 0.78), Vector2(94, 58))
@@ -63,7 +65,12 @@ func _make_button(caption: String, anchor: Vector2, button_size: Vector2) -> But
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		joystick_center = Vector2(145, size.y - 150)
+		_sync_touch_layout()
+
+func _sync_touch_layout() -> void:
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.y > 0.0:
+		joystick_center = Vector2(clampf(viewport_size.x * 0.115, 105.0, 155.0), viewport_size.y - 150.0)
 		queue_redraw()
 
 func _draw() -> void:
