@@ -1,0 +1,181 @@
+extends CharacterBody3D
+class_name OverdrivePlayer
+
+@export var walk_speed := 5.2
+@export var sprint_speed := 8.0
+@export var jump_velocity := 4.5
+@export var mouse_sensitivity := 0.0025
+
+@onready var pivot: Node3D = $CameraPivot
+@onready var spring_arm: SpringArm3D = $CameraPivot/CameraArm
+@onready var camera: Camera3D = $CameraPivot/CameraArm/Camera3D
+@onready var body_visual: MeshInstance3D = $BodyVisual
+
+const MOBILE_CONTROLS := preload("res://scripts/mobile_controls.gd")
+var first_person := false
+var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+var character_name := "Alex Carter"
+var outfit_name := "Streetwear"
+var mobile_move := Vector2.ZERO
+var mobile_sprinting := false
+var mobile_jump_requested := false
+var mobile_look_sensitivity := 0.004
+var details_root: Node3D
+
+func _ready() -> void:
+	add_to_group("player")
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		_add_mobile_controls()
+
+func _add_mobile_controls() -> void:
+	var controls: OverdriveMobileControls = MOBILE_CONTROLS.new()
+	controls.name = "MobileControls"
+	get_tree().root.call_deferred("add_child", controls)
+	controls.move_changed.connect(func(value: Vector2): mobile_move = value)
+	controls.look_changed.connect(_on_mobile_look)
+	controls.jump_pressed.connect(func(): mobile_jump_requested = true)
+	controls.camera_pressed.connect(toggle_camera)
+	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
+
+func _on_mobile_look(delta: Vector2) -> void:
+	rotate_y(-delta.x * mobile_look_sensitivity)
+	pivot.rotate_x(-delta.y * mobile_look_sensitivity)
+	pivot.rotation.x = clamp(pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
+
+func apply_character(new_name: String, outfit: String, skin: String = "Medium", hairstyle: String = "Short", hair_color: String = "Dark") -> void:
+	character_name = new_name
+	outfit_name = outfit
+	var clothing := StandardMaterial3D.new()
+	clothing.roughness = 0.78
+	if outfit.begins_with("Business"):
+		clothing.albedo_color = Color("#202b3b")
+	elif outfit.begins_with("Athletic"):
+		clothing.albedo_color = Color("#b83e35")
+	elif outfit.begins_with("Tactical"):
+		clothing.albedo_color = Color("#424c3a")
+	elif outfit.begins_with("Casual"):
+		clothing.albedo_color = Color("#8a6549")
+	elif outfit.begins_with("Nightlife"):
+		clothing.albedo_color = Color("#4d3c70")
+	else:
+		clothing.albedo_color = Color("#397d9d")
+	body_visual.material_override = clothing
+	_build_character_details(skin, hairstyle, hair_color)
+
+	var name_tag := get_node_or_null("CharacterNameTag") as Label3D
+	if name_tag == null:
+		name_tag = Label3D.new()
+		name_tag.name = "CharacterNameTag"
+		name_tag.position = Vector3(0, 2.15, 0)
+		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		name_tag.font_size = 32
+		name_tag.outline_size = 5
+		add_child(name_tag)
+	name_tag.text = character_name
+
+func _build_character_details(skin: String, hairstyle: String, hair_color: String) -> void:
+	if details_root:
+		details_root.queue_free()
+	details_root = Node3D.new()
+	details_root.name = "CharacterDetails"
+	add_child(details_root)
+
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = Color("#e8bd98")
+	if skin == "Light":
+		skin_mat.albedo_color = Color("#f1d2b7")
+	elif skin == "Deep":
+		skin_mat.albedo_color = Color("#75452f")
+	elif skin == "Dark":
+		skin_mat.albedo_color = Color("#a66b4b")
+
+	var head := MeshInstance3D.new()
+	var head_mesh := SphereMesh.new()
+	head_mesh.radius = 0.22
+	head_mesh.height = 0.44
+	head.mesh = head_mesh
+	head.position = Vector3(0, 1.72, 0)
+	head.material_override = skin_mat
+	details_root.add_child(head)
+
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = Color("#241b18")
+	if hair_color == "Blond":
+		hair_mat.albedo_color = Color("#c7a45c")
+	elif hair_color == "Brown":
+		hair_mat.albedo_color = Color("#63402b")
+	elif hair_color == "Red":
+		hair_mat.albedo_color = Color("#8f3f2e")
+	var hair := MeshInstance3D.new()
+	var hair_mesh := SphereMesh.new()
+	hair_mesh.radius = 0.225
+	hair_mesh.height = 0.20
+	hair.mesh = hair_mesh
+	hair.position = Vector3(0, 1.88, 0)
+	hair.material_override = hair_mat
+	if hairstyle == "Buzz":
+		hair.scale = Vector3(1.0, 0.35, 1.0)
+	elif hairstyle == "Long":
+		hair.scale = Vector3(1.08, 1.15, 1.08)
+	elif hairstyle == "Curly":
+		hair.scale = Vector3(1.12, 0.8, 1.12)
+	details_root.add_child(hair)
+
+	var pants_mat := StandardMaterial3D.new()
+	pants_mat.albedo_color = Color("#303b4a") if not outfit_name.begins_with("Athletic") else Color("#292d38")
+	for side in [-1.0, 1.0]:
+		var leg := MeshInstance3D.new()
+		var leg_mesh := BoxMesh.new()
+		leg_mesh.size = Vector3(0.19, 0.62, 0.23)
+		leg.mesh = leg_mesh
+		leg.position = Vector3(side * 0.14, 0.34, 0)
+		leg.material_override = pants_mat
+		details_root.add_child(leg)
+		var shoe := MeshInstance3D.new()
+		var shoe_mesh := BoxMesh.new()
+		shoe_mesh.size = Vector3(0.22, 0.12, 0.34)
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(side * 0.14, 0.07, -0.045)
+		shoe.material_override = pants_mat
+		details_root.add_child(shoe)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_camera"):
+		toggle_camera()
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		pivot.rotate_x(-event.relative.y * mouse_sensitivity)
+		pivot.rotation.x = clamp(pivot.rotation.x, deg_to_rad(-65), deg_to_rad(55))
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func toggle_camera() -> void:
+	first_person = not first_person
+	spring_arm.spring_length = 0.08 if first_person else 5.0
+	camera.position = Vector3(0, 0.08, 0) if first_person else Vector3.ZERO
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	if (Input.is_action_just_pressed("jump") or mobile_jump_requested) and is_on_floor():
+		velocity.y = jump_velocity
+	mobile_jump_requested = false
+
+	var input_dir := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if mobile_move.length() > 0.08:
+		input_dir = mobile_move
+	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	var keyboard_sprint := Input.is_key_pressed(KEY_SHIFT)
+	var target_speed := sprint_speed if keyboard_sprint or mobile_sprinting else walk_speed
+	if direction:
+		velocity.x = direction.x * target_speed
+		velocity.z = direction.z * target_speed
+		if not first_person:
+			var target_angle := atan2(-direction.x, -direction.z)
+			rotation.y = lerp_angle(rotation.y, target_angle, delta * 8.0)
+	else:
+		velocity.x = move_toward(velocity.x, 0, walk_speed * 5.0 * delta)
+		velocity.z = move_toward(velocity.z, 0, walk_speed * 5.0 * delta)
+	move_and_slide()
