@@ -191,10 +191,10 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	for tree_index in range(tree_count):
 		var local_x := rng.randf_range(24.0, chunk_size - 24.0)
 		var local_z := rng.randf_range(24.0, chunk_size - 24.0)
-		if absf(local_x - chunk_size * 0.5) < 20.0 or _river_carve_depth(world_x, world_z) > 0.8:
-			continue
 		var world_x := chunk.position.x + local_x
 		var world_z := chunk.position.z + local_z
+		if absf(local_x - chunk_size * 0.5) < 20.0 or _river_carve_depth(world_x, world_z) > 0.8:
+			continue
 		_add_tree(chunk, Vector3(local_x, _riverbed_height(world_x, world_z), local_z), rng.randf_range(0.85, 1.5))
 
 	# Low shrubs and scattered rock outcrops add scale to the open countryside.
@@ -206,10 +206,10 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 	for detail_index in range(18):
 		var detail_x := rng.randf_range(18.0, chunk_size - 18.0)
 		var detail_z := rng.randf_range(18.0, chunk_size - 18.0)
-		if absf(detail_x - chunk_size * 0.5) < 15.0 or _river_carve_depth(detail_world_x, detail_world_z) > 0.8:
-			continue
 		var detail_world_x := chunk.position.x + detail_x
 		var detail_world_z := chunk.position.z + detail_z
+		if absf(detail_x - chunk_size * 0.5) < 15.0 or _river_carve_depth(detail_world_x, detail_world_z) > 0.8:
+			continue
 		var is_rock := detail_index % 4 == 0
 		var detail := MeshInstance3D.new()
 		var detail_mesh := SphereMesh.new()
