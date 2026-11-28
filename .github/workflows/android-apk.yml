@@ -52,7 +52,7 @@ jobs:
         run: |
           mkdir -p ~/.config/godot "$HOME/.android"
           SETTINGS="$HOME/.config/godot/editor_settings-4.tres"
-          if [ ! -s "$SETTINGS" ] || ! grep -q '^\\[gd_resource' "$SETTINGS"; then
+          if [ ! -s "$SETTINGS" ] || ! grep -Fq '[gd_resource' "$SETTINGS"; then
             printf '[gd_resource type="EditorSettings" format=3]\\n\\n[resource]\\n' > "$SETTINGS"
           fi
           if ! grep -q 'export/android/android_sdk_path' "$SETTINGS"; then
