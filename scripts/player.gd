@@ -302,9 +302,9 @@ func fire_weapon() -> void:
 	var ray_direction := -camera.global_transform.basis.z
 	var ray_end := ray_origin + ray_direction * weapon_range
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end)
-	query.exclude = [self]
+	query.exclude = [get_rid()]
 	query.collide_with_bodies = true
-	query.collide_with_areas = true
+	query.collide_with_areas = false
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var impact := ray_end
 	if not hit.is_empty():
@@ -337,6 +337,7 @@ func _create_shot_tracer(start: Vector3, finish: Vector3) -> void:
 	tracer.mesh = line
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
 	material.albedo_color = Color(1.0, 0.78, 0.34)
 	material.no_depth_test = true
 	tracer.material_override = material
