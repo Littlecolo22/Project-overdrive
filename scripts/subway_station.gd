@@ -24,7 +24,7 @@ func interact(actor: Node) -> void:
 		is_building = true
 		_build_station_interior()
 		is_building = false
-	(actor as Node3D).global_position = station_interior.global_position + Vector3(0.0, 1.2, 0.0)
+	(actor as Node3D).global_position = station_interior.global_position + Vector3(11.0, 1.2, 0.0)
 	if actor is CharacterBody3D:
 		(actor as CharacterBody3D).velocity = Vector3.ZERO
 	if actor.has_method("show_interaction_message"):
@@ -65,7 +65,7 @@ func _build_station_interior() -> void:
 	exit_trigger.set("interaction_type", "subway_exit")
 	exit_trigger.set("prompt", "Return to street")
 	exit_trigger.set("exit_destination", global_position + Vector3(0, 1.2, 5))
-	exit_trigger.position = Vector3(0, 0.5, 15)
+	exit_trigger.position = Vector3(11, 0.5, 15)
 	exit_trigger.collision_layer = 0
 	exit_trigger.collision_mask = 0
 	var exit_shape := CollisionShape3D.new()
