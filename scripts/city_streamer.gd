@@ -173,6 +173,30 @@ func _add_rural_landscape(chunk: Node3D, key: Vector2i, rng: RandomNumberGenerat
 		var world_z := chunk.position.z + local_z
 		_add_tree(chunk, Vector3(local_x, _terrain_height(world_x, world_z), local_z), rng.randf_range(0.85, 1.5))
 
+	# Low shrubs and scattered rock outcrops add scale to the open countryside.
+	var shrub_material := StandardMaterial3D.new()
+	shrub_material.albedo_color = Color("#49683b")
+	var rock_material := StandardMaterial3D.new()
+	rock_material.albedo_color = Color("#77776c")
+	rock_material.roughness = 1.0
+	for detail_index in range(18):
+		var detail_x := rng.randf_range(18.0, chunk_size - 18.0)
+		var detail_z := rng.randf_range(18.0, chunk_size - 18.0)
+		if absf(detail_x - chunk_size * 0.5) < 15.0:
+			continue
+		var detail_world_x := chunk.position.x + detail_x
+		var detail_world_z := chunk.position.z + detail_z
+		var is_rock := detail_index % 4 == 0
+		var detail := MeshInstance3D.new()
+		var detail_mesh := SphereMesh.new()
+		detail_mesh.radius = rng.randf_range(0.7, 1.6) if is_rock else rng.randf_range(0.8, 1.5)
+		detail_mesh.height = detail_mesh.radius * 1.5
+		detail.mesh = detail_mesh
+		detail.position = Vector3(detail_x, _terrain_height(detail_world_x, detail_world_z) + detail_mesh.radius * 0.45, detail_z)
+		detail.scale = Vector3(1.3, 0.75, 1.0) if is_rock else Vector3(1.4, 0.8, 1.2)
+		detail.material_override = rock_material if is_rock else shrub_material
+		chunk.add_child(detail)
+
 	# A small pond is placed in selected chunks, with a natural bank around the water.
 	if abs(key.x * 7 + key.y * 11) % 4 == 0:
 		var pond_x := rng.randf_range(115.0, 395.0)
