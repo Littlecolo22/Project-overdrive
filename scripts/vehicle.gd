@@ -15,6 +15,9 @@ var driver: OverdrivePlayer
 var current_speed := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var wheels: Array[MeshInstance3D] = []
+var vehicle_damage := 0.0
+var crash_cooldowns: Dictionary = {}
+var body_paint: StandardMaterial3D
 
 func _ready() -> void:
 	add_to_group("drivable_vehicle")
@@ -24,6 +27,7 @@ func _ready() -> void:
 			wheels.append(wheel)
 	vehicle_camera.current = false
 	var paint := StandardMaterial3D.new()
+	body_paint = paint
 	paint.albedo_color = Color("#176b91")
 	paint.metallic = 0.55
 	paint.roughness = 0.28
@@ -105,9 +109,39 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+	_check_accident_collisions(delta)
 
 	for wheel in wheels:
 		wheel.rotate_x(current_speed * delta / 0.34)
+
+
+func _check_accident_collisions(delta: float) -> void:
+	for key in crash_cooldowns.keys():
+		crash_cooldowns[key] = maxf(0.0, float(crash_cooldowns[key]) - delta)
+		if float(crash_cooldowns[key]) <= 0.0:
+			crash_cooldowns.erase(key)
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if not pedestrian is OverdrivePedestrian:
+			continue
+		var distance := global_position.distance_to(pedestrian.global_position)
+		if distance <= 2.5 and absf(current_speed) >= 4.5:
+			pedestrian.receive_vehicle_impact(-global_basis.z * current_speed)
+	for other in get_tree().get_nodes_in_group("traffic_vehicles"):
+		if not other is OverdriveTrafficCar:
+			continue
+		var other_id := other.get_instance_id()
+		if crash_cooldowns.has(other_id):
+			continue
+		if global_position.distance_to(other.global_position) <= 2.65:
+			var relative_speed := absf(current_speed - float(other.get("speed")))
+			if relative_speed >= 4.0:
+				vehicle_damage = minf(100.0, vehicle_damage + relative_speed * 1.8)
+				current_speed *= -0.18
+				crash_cooldowns[other_id] = 1.25
+				if body_paint:
+					body_paint.albedo_color = Color("#176b91").lerp(Color("#34383b"), vehicle_damage / 130.0)
+				if driver and driver.has_method("show_interaction_message"):
+					driver.show_interaction_message("Vehicle collision | Damage: %d%%" % int(vehicle_damage))
 
 func look_around(delta: Vector2) -> void:
 	camera_pivot.rotate_y(-delta.x * 0.003)
