@@ -14,6 +14,13 @@ func _ready() -> void:
 	add_to_group("world_interactable")
 	_build_name_tag()
 
+func get_prompt() -> String:
+	if not greeted:
+		return "Greet Jordan"
+	if handshake_count == 0:
+		return "Shake hands"
+	return "Talk to Jordan"
+
 func interact(actor: Node) -> void:
 	if actor == null:
 		return
