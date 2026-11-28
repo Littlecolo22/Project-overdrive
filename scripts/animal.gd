@@ -245,7 +245,7 @@ func _animate_body() -> void:
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
 
 func _play_reaction() -> void:
-	if rigged_animation_player != null and rigged_pet_clip != &\"\":
+	if rigged_animation_player != null and rigged_pet_clip != &"":
 		_play_rigged_clip(rigged_pet_clip)
 	if body_root == null:
 		return
