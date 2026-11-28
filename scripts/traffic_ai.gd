@@ -8,6 +8,7 @@ class_name OverdriveTrafficCar
 var speed := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var body_mesh: MeshInstance3D
+var braking_for_crossing := false
 
 func _ready() -> void:
 	add_to_group("traffic_vehicles")
@@ -17,6 +18,25 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var allowed_speed := cruise_speed
+	braking_for_crossing = false
+	# Keep a safe gap behind another traffic vehicle in the same lane.
+	for other in get_tree().get_nodes_in_group("traffic_vehicles"):
+		if other == self or not other is OverdriveTrafficCar:
+			continue
+		var relative: Vector3 = other.global_position - global_position
+		var ahead := relative.dot(travel_axis)
+		var lateral := absf(relative.cross(travel_axis).y)
+		if ahead > 0.0 and ahead < 9.0 and lateral < 2.2:
+			allowed_speed = minf(allowed_speed, maxf(0.0, (ahead - 3.2) * 1.2))
+	# Yield to pedestrians entering the marked crossing area.
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		var relative: Vector3 = pedestrian.global_position - global_position
+		var ahead := relative.dot(travel_axis)
+		var lateral := absf(relative.cross(travel_axis).y)
+		if ahead > -1.0 and ahead < 8.0 and lateral < 3.0:
+			allowed_speed = 0.0
+			braking_for_crossing = true
+			break
 	for signal_node in get_tree().get_nodes_in_group("traffic_signals"):
 		if not signal_node is OverdriveTrafficSignal:
 			continue
@@ -29,7 +49,8 @@ func _physics_process(delta: float) -> void:
 				allowed_speed = 0.0
 			break
 
-	speed = move_toward(speed, allowed_speed, 5.0 * delta)
+	var braking_rate := 12.0 if braking_for_crossing or allowed_speed < speed else 5.0
+	speed = move_toward(speed, allowed_speed, braking_rate * delta)
 	velocity.x = travel_axis.x * speed
 	velocity.z = travel_axis.z * speed
 	if not is_on_floor():
