@@ -388,6 +388,56 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 	sign_text.modulate = Color("#d8edf2")
 	sign_text.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	building.add_child(sign_text)
+	# Original modular steel fire escape on selected mid-rise facades.
+	if dimensions.y > 18.0 and rng.randf() < 0.46:
+		var escape_root := Node3D.new()
+		escape_root.name = "GeneratedFireEscape"
+		escape_root.position = Vector3(rng.randf_range(-dimensions.x * 0.22, dimensions.x * 0.22), -dimensions.y * 0.5 + 5.0, -dimensions.z * 0.5 - 1.15)
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color("#39454c")
+		steel.metallic = 0.72
+		steel.roughness = 0.42
+		var rust := StandardMaterial3D.new()
+		rust.albedo_color = Color("#78523c")
+		rust.metallic = 0.48
+		rust.roughness = 0.78
+		var escape_floors := clampi(int(dimensions.y / 5.0), 2, 7)
+		for level in range(escape_floors):
+			var y := float(level) * 5.0
+			var landing := MeshInstance3D.new()
+			var landing_mesh := BoxMesh.new()
+			landing_mesh.size = Vector3(5.4, 0.18, 2.0)
+			landing.mesh = landing_mesh
+			landing.position = Vector3(0.0, y, 0.0)
+			landing.material_override = rust
+			escape_root.add_child(landing)
+			for side in [-1.0, 1.0]:
+				var rail := MeshInstance3D.new()
+				var rail_mesh := BoxMesh.new()
+				rail_mesh.size = Vector3(0.12, 1.05, 1.9)
+				rail.mesh = rail_mesh
+				rail.position = Vector3(side * 2.58, y + 0.58, 0.0)
+				rail.material_override = steel
+				escape_root.add_child(rail)
+			if level < escape_floors - 1:
+				var stair := MeshInstance3D.new()
+				var stair_mesh := BoxMesh.new()
+				stair_mesh.size = Vector3(1.65, 0.16, 5.6)
+				stair.mesh = stair_mesh
+				stair.position = Vector3(0.0, y + 2.5, 1.9 if level % 2 == 0 else -1.9)
+				stair.rotation.x = deg_to_rad(-38.0 if level % 2 == 0 else 38.0)
+				stair.material_override = rust
+				escape_root.add_child(stair)
+				for side in [-1.0, 1.0]:
+					var stair_rail := MeshInstance3D.new()
+					var stair_rail_mesh := BoxMesh.new()
+					stair_rail_mesh.size = Vector3(0.10, 0.10, 5.7)
+					stair_rail.mesh = stair_rail_mesh
+					stair_rail.position = stair.position + Vector3(side * 0.88, 0.48, 0.0)
+					stair_rail.rotation = stair.rotation
+					stair_rail.material_override = steel
+					escape_root.add_child(stair_rail)
+		building.add_child(escape_root)
 	parent.add_child(building)
 
 	var is_residential := rng.randf() < 0.52
