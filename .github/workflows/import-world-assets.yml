@@ -4,25 +4,25 @@ on:
   workflow_dispatch:
     inputs:
       include_environments:
-        description: City buildings, roads, nature and modular environment kits
+        description: Modular city buildings, roads, nature and environment kits
         type: boolean
         default: true
       include_vehicles:
-        description: Cars, trucks, trains, boats and bikes
+        description: Realistic cars plus cars, trucks, trains, boats and bikes
         type: boolean
         default: true
       include_characters:
-        description: Rigged human characters and animation packs
-        type: boolean
-        default: true
-      include_props:
-        description: Furniture and small world props
+        description: Rigged human characters and animation-ready models
         type: boolean
         default: true
       include_animals:
-        description: Discover and import realistic cats, dogs and birds (requires direct pack links)
+        description: Realistic cats, dogs and birds with animation clips
         type: boolean
-        default: false
+        default: true
+      include_props:
+        description: Furniture, household and small world objects
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -41,121 +41,143 @@ jobs:
           ref: feature/world-asset-imports
           lfs: false
 
-      - name: Download curated GLB collections
+      - name: Download licensed GLB collections
         env:
           INCLUDE_ENVIRONMENTS: ${{ inputs.include_environments }}
           INCLUDE_VEHICLES: ${{ inputs.include_vehicles }}
           INCLUDE_CHARACTERS: ${{ inputs.include_characters }}
-          INCLUDE_PROPS: ${{ inputs.include_props }}
           INCLUDE_ANIMALS: ${{ inputs.include_animals }}
+          INCLUDE_PROPS: ${{ inputs.include_props }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import os, re, pathlib, urllib.request, urllib.parse, json, time
+          import os, re, pathlib, urllib.request, urllib.parse, zipfile, io, time
 
-          BASE = "https://models.codelove.in"
-          ROOT = pathlib.Path("assets")
-          ATTR = ROOT / "attribution" / "codelove"
+          ROOT = pathlib.Path("asset_source_library")
+          ATTR = ROOT / "attribution"
           ATTR.mkdir(parents=True, exist_ok=True)
 
-          collections = []
-          if os.environ.get("INCLUDE_ENVIRONMENTS") == "true":
-              collections += [
-                  ("city-kit-commercial", "environments/city"),
-                  ("city-kit-suburban", "environments/city"),
-                  ("city-kit-industrial", "environments/city"),
-                  ("city-kit-roads", "environments/roads"),
-                  ("modular-buildings", "environments/buildings"),
-                  ("nature-kit", "environments/nature"),
-              ]
-          if os.environ.get("INCLUDE_VEHICLES") == "true":
-              collections += [
-                  ("car-kit", "vehicles"),
-                  ("train-kit", "vehicles"),
-                  ("watercraft-kit", "vehicles"),
-                  ("bikes-motorcycles", "vehicles"),
-              ]
-          if os.environ.get("INCLUDE_CHARACTERS") == "true":
-              collections += [
-                  ("rigged-adults", "characters/humans"),
-                  ("rigged-professions", "characters/humans"),
-              ]
-          if os.environ.get("INCLUDE_PROPS") == "true":
-              collections += [
-                  ("furniture-kit", "props/furniture"),
-                  ("furniture-bits", "props/furniture"),
-                  ("mini-market", "props/shops"),
-                  ("food-kit", "props/food"),
-                  ("restaurant-bits", "props/food"),
-              ]
-
           def get(url):
-              req = urllib.request.Request(url, headers={"User-Agent":"ProjectOverdriveAssetImporter/1.0"})
-              with urllib.request.urlopen(req, timeout=60) as response:
+              request = urllib.request.Request(url, headers={"User-Agent":"ProjectOverdriveAssetImporter/1.0"})
+              with urllib.request.urlopen(request, timeout=90) as response:
                   return response.read()
 
-          imported = []
-          for slug, target_rel in collections:
-              url = f"{BASE}/llms/{slug}.md"
-              print(f"Reading {url}")
-              md = get(url).decode("utf-8", "replace")
-              (ATTR / f"{slug}.md").write_text(md, encoding="utf-8")
-              license_match = re.search(r"License:\s*([^\n—]+)", md)
-              license_name = license_match.group(1).strip() if license_match else "See source collection metadata"
-              urls = sorted(set(re.findall(r"https://models\.codelove\.in/library/[^\s)]+?\.glb", md)))
+          def download_codelove(slug, category):
+              base = "https://models.codelove.in"
+              manifest_url = f"{base}/llms/{slug}.md"
+              print(f"Reading collection manifest: {manifest_url}")
+              manifest = get(manifest_url).decode("utf-8", "replace")
+              (ATTR / f"codelove-{slug}.md").write_text(manifest, encoding="utf-8")
+              urls = sorted(set(re.findall(r"https://models\.codelove\.in/library/[^\s)]+?\.glb", manifest)))
               if not urls:
-                  raise RuntimeError(f"No GLB URLs found in collection manifest: {slug}")
-              target = ROOT / target_rel / slug
+                  raise RuntimeError(f"No GLB links found in {manifest_url}")
+              target = ROOT / "codelove" / category / slug
               target.mkdir(parents=True, exist_ok=True)
-              for index, asset_url in enumerate(urls, 1):
-                  filename = pathlib.PurePosixPath(urllib.parse.urlparse(asset_url).path).name
-                  dest = target / filename
-                  if dest.exists() and dest.stat().st_size > 0:
+              for index, url in enumerate(urls, 1):
+                  filename = pathlib.PurePosixPath(urllib.parse.urlparse(url).path).name
+                  destination = target / filename
+                  if destination.exists() and destination.stat().st_size:
                       continue
-                  print(f"Downloading {slug} {index}/{len(urls)}: {filename}")
-                  data = get(asset_url)
+                  data = get(url)
                   if not data.startswith(b"glTF"):
-                      raise RuntimeError(f"Not a GLB file: {asset_url}")
-                  dest.write_bytes(data)
-                  imported.append(str(dest))
-                  time.sleep(0.05)
+                      raise RuntimeError(f"Invalid GLB response: {url}")
+                  destination.write_bytes(data)
+                  print(f"{slug}: {index}/{len(urls)} {filename}")
+                  time.sleep(0.04)
+              print(f"Imported collection {slug}: {len(urls)} GLBs")
+
+          def download_vinish_zip(url, category, pack_name):
+              print(f"Downloading licensed animal/vehicle pack: {url}")
+              payload = get(url)
+              target = ROOT / "vinish" / category / pack_name
+              target.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                  names = archive.namelist()
+                  glbs = [name for name in names if name.lower().endswith(".glb")]
+                  if not glbs:
+                      raise RuntimeError(f"No GLB files inside {url}")
+                  for name in glbs:
+                      data = archive.read(name)
+                      if not data.startswith(b"glTF"):
+                          raise RuntimeError(f"Invalid GLB in {url}: {name}")
+                      (target / pathlib.PurePosixPath(name).name).write_bytes(data)
+                  for name in names:
+                      base = pathlib.PurePosixPath(name).name.lower()
+                      if base in ("credits.txt", "license.txt", "licence.txt", "readme.txt"):
+                          (target / pathlib.PurePosixPath(name).name).write_bytes(archive.read(name))
+              source = url.split("/")[2]
               (target / "SOURCE.txt").write_text(
-                  f"Collection: {slug}\nSource: {BASE}/models/collection/{slug}/\n"
-                  f"Collection manifest: {url}\nLicense: {license_name}\n"
-                  "The original collection manifest is retained in assets/attribution/codelove/.\n",
+                  f"Source: https://vinish.dev/free-3d-models/\nDownload archive: {url}\n"
+                  "License: CC BY 4.0. Credit vinish.dev and retain the original CREDITS.txt.\n",
                   encoding="utf-8"
               )
-              print(f"Completed {slug}: {len(urls)} GLB files; license: {license_name}")
+              print(f"Imported {len(glbs)} GLBs from {pack_name}")
+
+          if os.environ.get("INCLUDE_ENVIRONMENTS") == "true":
+              for slug in ["city-kit-commercial","city-kit-suburban","city-kit-industrial","city-kit-roads","modular-buildings","nature-kit"]:
+                  download_codelove(slug, "environments")
+
+          if os.environ.get("INCLUDE_VEHICLES") == "true":
+              for url, name in [
+                  ("https://models.vinish.dev/realistic-cars/realistic-cars-part-1.zip","realistic-cars-part-1"),
+                  ("https://models.vinish.dev/realistic-cars/realistic-cars-part-2.zip","realistic-cars-part-2"),
+              ]:
+                  download_vinish_zip(url, "vehicles/realistic-cars", name)
+              for slug in ["car-kit","train-kit","watercraft-kit","bikes-motorcycles"]:
+                  download_codelove(slug, "vehicles")
+
+          if os.environ.get("INCLUDE_CHARACTERS") == "true":
+              for slug in ["rigged-adults","rigged-professions"]:
+                  download_codelove(slug, "characters")
 
           if os.environ.get("INCLUDE_ANIMALS") == "true":
-              raise RuntimeError(
-                  "Animal import is intentionally gated: verify direct ZIP/GLB links from "
-                  "Vinish.dev first. This prevents importing stylized cube pets or broken guessed URLs."
-              )
+              animal_packs = [
+                  ("https://vinish-models.pages.dev/cats/cats-part-1.zip","cats","cats-part-1"),
+                  ("https://vinish-models.pages.dev/cats/cats-part-2.zip","cats","cats-part-2"),
+                  ("https://vinish-models.pages.dev/dogs/dogs-part-1.zip","dogs","dogs-part-1"),
+                  ("https://vinish-models.pages.dev/dogs/dogs-part-2.zip","dogs","dogs-part-2"),
+                  ("https://vinish-models.pages.dev/birds/birds.zip","birds","birds"),
+              ]
+              for url, category, name in animal_packs:
+                  download_vinish_zip(url, f"animals/{category}", name)
 
-          all_glbs = list(ROOT.rglob("*.glb"))
-          if not all_glbs:
-              raise RuntimeError("No GLB files found after import")
-          total = sum(p.stat().st_size for p in all_glbs)
-          print(f"Total GLBs present: {len(all_glbs)}")
-          print(f"Total GLB bytes: {total}")
-          (ROOT / "attribution" / "IMPORTED_GLBS.txt").write_text(
-              "\n".join(str(p) for p in sorted(all_glbs)) + "\n", encoding="utf-8"
-          )
-          (ROOT / "attribution" / "IMPORT_SUMMARY.txt").write_text(
-              f"GLB files present: {len(all_glbs)}\nTotal bytes: {total}\n",
+          if os.environ.get("INCLUDE_PROPS") == "true":
+              for slug in ["furniture-kit","furniture-bits","mini-market","food-kit","restaurant-bits"]:
+                  download_codelove(slug, "props")
+
+          glbs = sorted(ROOT.rglob("*.glb"))
+          if not glbs:
+              raise RuntimeError("No GLB assets were downloaded.")
+          total_bytes = sum(path.stat().st_size for path in glbs)
+          (ATTR / "IMPORTED_GLBS.txt").write_text("\n".join(str(path) for path in glbs) + "\n", encoding="utf-8")
+          (ATTR / "IMPORT_SUMMARY.txt").write_text(
+              f"GLB count: {len(glbs)}\nTotal bytes: {total_bytes}\n"
+              "Assets are staged in asset_source_library and excluded from the Android APK until selected, optimized and moved into runtime scenes.\n",
               encoding="utf-8"
           )
+          print(f"TOTAL: {len(glbs)} GLB files, {total_bytes} bytes")
+
           PY
 
-      - name: Commit imported assets
+      - name: Keep source library out of the Android APK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("export_presets.cfg")
+          if path.exists():
+              text = path.read_text()
+              text = text.replace('exclude_filter=""', 'exclude_filter="asset_source_library/**"')
+              path.write_text(text)
+          PY
+
+      - name: Commit source library and inventory
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets
+          git add asset_source_library export_presets.cfg
           if git diff --cached --quiet; then
-            echo "No new assets to commit."
+            echo "No new source assets to commit."
           else
-            git commit -m "Import modular city, vehicle, character and prop GLBs"
+            git commit -m "Import curated 3D world asset source library"
             git push origin HEAD:feature/world-asset-imports
           fi
