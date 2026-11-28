@@ -3,23 +3,27 @@ class_name OverdrivePedestrian
 
 @export var walk_speed := 1.35
 @export var patrol_distance := 12.0
+@export var patrol_axis := Vector3(1, 0, 0)
 
 var origin := Vector3.ZERO
+var normalized_axis := Vector3.RIGHT
 var direction := 1.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
 	add_to_group("pedestrians")
 	origin = global_position
+	normalized_axis = patrol_axis.normalized()
+	rotation.y = atan2(-normalized_axis.x, -normalized_axis.z)
 	_build_person()
 
 func _physics_process(delta: float) -> void:
-	var travelled := global_position.x - origin.x
+	var travelled := (global_position - origin).dot(normalized_axis)
 	if absf(travelled) >= patrol_distance:
 		direction *= -1.0
-		rotation.y = PI if direction < 0.0 else 0.0
-	velocity.x = direction * walk_speed
-	velocity.z = 0.0
+		rotation.y = atan2(-normalized_axis.x * direction, -normalized_axis.z * direction)
+	velocity.x = normalized_axis.x * direction * walk_speed
+	velocity.z = normalized_axis.z * direction * walk_speed
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
