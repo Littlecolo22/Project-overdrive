@@ -59,3 +59,8 @@ The CI workflow uses the Godot 4.3 Android export image and the Android ARM64 ta
 - Train doors animate open while the train is stopped and close before departure.
 - Station interiors are generated only when entered, rather than being loaded across the whole streamed city.
 - This is a visual service prototype: passengers cannot board yet, stations are not connected, and train schedules are not synchronized across stations.
+
+
+## Accident and collision prototype
+
+Pedestrians now react to traffic impacts with a non-graphic fall animation. Lower-speed collisions trigger a recovery, while high-speed impacts enter a fatal accident state before the NPC respawns. Player-driven vehicles detect impacts, record visible damage, and react to traffic-car crashes. Traffic vehicles also trigger pedestrian impact states. These are first-pass arcade-style collision mechanics; they are not a physics ragdoll or a detailed vehicle deformation system.
