@@ -16,19 +16,30 @@ var city_streamer: Node3D
 var game_started := false
 
 func _ready() -> void:
+	# Bring up the playable player and nearby world first. Spread expensive
+	# decorative systems across frames so mobile browsers do not appear frozen.
 	_build_lighting()
-	var emergency_dispatch := Node3D.new()
-	emergency_dispatch.name = "EmergencyDispatch"
-	emergency_dispatch.set_script(EMERGENCY_DISPATCH_SCRIPT)
-	add_child(emergency_dispatch)
 	_build_ground()
 	_build_city_blockout()
-	_build_rivers_and_bridges()
-	_spawn_office_showcase()
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
 	_spawn_interaction_demo()
 	_start_default_game()
+	await get_tree().process_frame
+	var emergency_dispatch := Node3D.new()
+	emergency_dispatch.name = "EmergencyDispatch"
+	emergency_dispatch.set_script(EMERGENCY_DISPATCH_SCRIPT)
+	add_child(emergency_dispatch)
+	await get_tree().process_frame
+	_build_rivers_and_bridges()
+	await get_tree().process_frame
+	_spawn_office_showcase()
+	await get_tree().process_frame
+	_build_street_details()
+	await get_tree().process_frame
+	_spawn_traffic_system()
+	await get_tree().process_frame
+	_spawn_pedestrian_population()
 
 func _build_lighting() -> void:
 	var sun := DirectionalLight3D.new()
