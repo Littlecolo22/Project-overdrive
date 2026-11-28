@@ -159,6 +159,11 @@ jobs:
 
           PY
 
+      - name: Validate GLB files and generate checksum inventory
+        run: |
+          set -euo pipefail
+          python3 tools/validate_world_assets.py
+
       - name: Keep source library out of the Android APK
         run: |
           python3 - <<'PY'
