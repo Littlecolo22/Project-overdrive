@@ -16,6 +16,9 @@ var walk_target_index := 0
 var walk_pause := 0.0
 var typing_time := 0.0
 
+const CHARACTER_ROOT := "res://assets/characters/maya_office/models/"
+const CHARACTER_MODELS := {"Maya": "av_maya.glb", "Jordan": "Business_Female_02.glb", "Alex": "Business_Male_01.glb"}
+
 func _ready() -> void:
 	add_to_group("world_interactable")
 	add_to_group("interactable_npc")
@@ -41,15 +44,18 @@ func interact(actor: Node) -> void:
 	if actor.has_method("show_interaction_message"):
 		actor.show_interaction_message(message)
 	talking = true
-	var gesture := create_tween()
-	gesture.tween_property(left_arm, "rotation:x", -0.85, 0.18)
-	gesture.tween_property(left_arm, "rotation:x", 0.0, 0.3)
-	gesture.tween_callback(func(): talking = false)
+	if left_arm:
+		var gesture := create_tween()
+		gesture.tween_property(left_arm, "rotation:x", -0.85, 0.18)
+		gesture.tween_property(left_arm, "rotation:x", 0.0, 0.3)
+		gesture.tween_callback(func(): talking = false)
+	else:
+		get_tree().create_timer(0.8).timeout.connect(func(): talking = false)
 
 func _physics_process(delta: float) -> void:
 	idle_time += delta
 	if visual_root:
-		visual_root.position.y = 0.62 if work_mode == "seated" else 0.92 + sin(idle_time * 1.8) * 0.025
+		visual_root.position.y = 0.0
 	if not talking and left_arm and right_arm:
 		if work_mode == "seated":
 			typing_time += delta
@@ -99,50 +105,24 @@ func _part(parent: Node3D, label: String, mesh: PrimitiveMesh, at: Vector3, mate
 func _build_worker() -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "WorkerVisual"
-	visual_root.position.y = 0.92
 	add_child(visual_root)
-	var clothing := StandardMaterial3D.new()
-	clothing.albedo_color = Color("#344e68") if role == "Manager" else Color("#536b78")
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#bd8b68")
-	var pants := StandardMaterial3D.new()
-	pants.albedo_color = Color("#303b48")
-	var seated := work_mode == "seated"
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.28
-	torso_mesh.height = 0.9
-	_part(visual_root, "Torso", torso_mesh, Vector3(0, -0.16 if seated else 0.0, 0), clothing)
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.205
-	head_mesh.height = 0.41
-	_part(visual_root, "Head", head_mesh, Vector3(0, 0.50 if seated else 0.66, 0), skin)
-	var hair_mat := StandardMaterial3D.new()
-	hair_mat.albedo_color = Color("#30251f")
-	var hair_mesh := SphereMesh.new()
-	hair_mesh.radius = 0.21
-	hair_mesh.height = 0.16
-	_part(visual_root, "Hair", hair_mesh, Vector3(0, 0.65 if seated else 0.81, 0), hair_mat)
-	for side in [-1.0, 1.0]:
-		var arm_mesh := CapsuleMesh.new()
-		arm_mesh.radius = 0.085
-		arm_mesh.height = 0.68
-		var arm := _part(visual_root, "Arm", arm_mesh, Vector3(side * 0.34, -0.10 if seated else -0.02, -0.08 if seated else 0.0), clothing)
-		arm.rotation.z = side * -0.12
-		if seated:
-			arm.rotation.x = -0.58
-		if side < 0:
-			left_arm = arm
-		else:
-			right_arm = arm
-		var leg_mesh := CapsuleMesh.new()
-		leg_mesh.radius = 0.105
-		leg_mesh.height = 0.72
-		var leg := _part(visual_root, "Leg", leg_mesh, Vector3(side * 0.14, -0.48 if seated else -0.67, -0.25 if seated else 0.0), pants)
-		if seated:
-			leg.rotation.x = PI / 2.0
+	var model_file: String = String(CHARACTER_MODELS.get(display_name, "Business_Male_01.glb"))
+	var model_resource := load(CHARACTER_ROOT + model_file)
+	if model_resource is PackedScene:
+		var model := (model_resource as PackedScene).instantiate()
+		model.name = "MayaOfficeCharacter_" + display_name
+		visual_root.add_child(model)
+	else:
+		push_warning("Maya's Office character model could not be loaded: " + model_file)
+		var fallback := MeshInstance3D.new()
+		var fallback_mesh := CapsuleMesh.new()
+		fallback_mesh.radius = 0.28
+		fallback_mesh.height = 1.7
+		fallback.mesh = fallback_mesh
+		visual_root.add_child(fallback)
 	var tag := Label3D.new()
 	tag.text = "%s  •  %s" % [display_name, role]
-	tag.position.y = 1.25
+	tag.position.y = 2.05
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	tag.font_size = 22
 	tag.outline_size = 4
@@ -150,7 +130,7 @@ func _build_worker() -> void:
 	var collision := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.3
-	shape.height = 1.25 if seated else 1.8
+	shape.height = 1.8
 	collision.shape = shape
-	collision.position.y = 0.62 if seated else 0.92
+	collision.position.y = 0.9
 	add_child(collision)
