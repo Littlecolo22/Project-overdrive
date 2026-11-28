@@ -75,7 +75,7 @@ func _build_chunk(key: Vector2i) -> Node3D:
 			# A wide river separates the western waterfront from the central city.
 			if absf(world_x + 4300.0) < 230.0:
 				continue
-			if rng.randf() < 0.11:
+			if _is_central_park(world_x, world_z) or rng.randf() < 0.11:
 				_add_park_lot(chunk, Vector3(local_x, 0.0, local_z), rng, park_material)
 			else:
 				var height_range := _height_range(district)
@@ -84,6 +84,8 @@ func _build_chunk(key: Vector2i) -> Node3D:
 				var depth := rng.randf_range(92.0, 126.0)
 				_add_building(chunk, Vector3(local_x, height * 0.5, local_z), Vector3(width, height, depth), building_material, rng)
 	_add_chunk_waterfront(chunk, key)
+	_add_landmarks(chunk, key)
+	_add_subway_entrances(chunk, key)
 	return chunk
 
 func _add_chunk_roads(chunk: Node3D) -> void:
@@ -218,6 +220,132 @@ func _add_chunk_waterfront(chunk: Node3D, key: Vector2i) -> void:
 		deck_material.albedo_color = Color("#777b80")
 		deck.material_override = deck_material
 		chunk.add_child(deck)
+
+func _is_central_park(world_x: float, world_z: float) -> bool:
+	return world_x > 640.0 and world_x < 1600.0 and world_z > -960.0 and world_z < 960.0
+
+func _add_landmarks(chunk: Node3D, key: Vector2i) -> void:
+	var landmarks := [
+		{"name": "Empire State Building", "position": Vector2(0.0, -1800.0), "kind": "empire"},
+		{"name": "One World Trade Center", "position": Vector2(320.0, -4200.0), "kind": "spire"},
+		{"name": "Chrysler Building", "position": Vector2(420.0, -920.0), "kind": "spire"},
+		{"name": "Flatiron Building", "position": Vector2(-360.0, 960.0), "kind": "flatiron"},
+		{"name": "Brooklyn Bridge Tower", "position": Vector2(-4300.0, 64.0), "kind": "bridge"},
+		{"name": "Statue of Liberty", "position": Vector2(-6500.0, 4600.0), "kind": "statue"}
+	]
+	var chunk_min := Vector2(chunk.position.x, chunk.position.z)
+	var chunk_max := chunk_min + Vector2(chunk_size, chunk_size)
+	for landmark in landmarks:
+		var world_pos: Vector2 = landmark["position"]
+		if world_pos.x < chunk_min.x or world_pos.x >= chunk_max.x or world_pos.y < chunk_min.y or world_pos.y >= chunk_max.y:
+			continue
+		var local := Vector3(world_pos.x - chunk.position.x, 0.0, world_pos.y - chunk.position.z)
+		_build_landmark(chunk, local, str(landmark["name"]), str(landmark["kind"]))
+
+func _build_landmark(parent: Node3D, local: Vector3, landmark_name: String, kind: String) -> void:
+	var root := Node3D.new()
+	root.name = landmark_name.replace(" ", "")
+	root.position = local
+	parent.add_child(root)
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("#aaa69b")
+	stone.roughness = 0.82
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color("#607f91")
+	glass.metallic = 0.25
+	glass.roughness = 0.28
+	if kind == "empire":
+		_add_landmark_box(root, Vector3(0, 95, 0), Vector3(82, 190, 72), stone)
+		_add_landmark_box(root, Vector3(0, 205, 0), Vector3(56, 30, 52), stone)
+		_add_landmark_box(root, Vector3(0, 240, 0), Vector3(34, 42, 32), stone)
+		_add_landmark_box(root, Vector3(0, 290, 0), Vector3(8, 62, 8), stone)
+		_add_landmark_box(root, Vector3(0, 328, 0), Vector3(2, 18, 2), glass)
+	elif kind == "spire":
+		_add_landmark_box(root, Vector3(0, 90, 0), Vector3(70, 180, 70), glass)
+		_add_landmark_box(root, Vector3(0, 190, 0), Vector3(48, 22, 48), glass)
+		_add_landmark_box(root, Vector3(0, 230, 0), Vector3(24, 58, 24), glass)
+		_add_landmark_box(root, Vector3(0, 290, 0), Vector3(4, 62, 4), stone)
+	elif kind == "flatiron":
+		_add_landmark_box(root, Vector3(0, 38, 0), Vector3(28, 76, 82), stone)
+		_add_landmark_box(root, Vector3(0, 80, 0), Vector3(18, 8, 68), stone)
+	elif kind == "bridge":
+		for side in [-1.0, 1.0]:
+			_add_landmark_box(root, Vector3(side * 145, 38, 0), Vector3(18, 76, 24), stone)
+			_add_landmark_box(root, Vector3(side * 145, 78, 0), Vector3(7, 8, 20), stone)
+		_add_landmark_box(root, Vector3(0, 6, 0), Vector3(430, 2, 18), stone)
+	elif kind == "statue":
+		_add_landmark_box(root, Vector3(0, 8, 0), Vector3(34, 16, 34), stone)
+		_add_landmark_box(root, Vector3(0, 30, 0), Vector3(12, 30, 12), stone)
+		var torch := MeshInstance3D.new()
+		var torch_mesh := SphereMesh.new()
+		torch_mesh.radius = 5.0
+		torch_mesh.height = 10.0
+		torch.mesh = torch_mesh
+		torch.position = Vector3(0, 52, 0)
+		torch.material_override = StandardMaterial3D.new()
+		torch.material_override.albedo_color = Color("#9baf9d")
+		root.add_child(torch)
+	var sign := Label3D.new()
+	sign.text = landmark_name
+	sign.font_size = 32
+	sign.pixel_size = 0.012
+	sign.position.y = 5.0
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	root.add_child(sign)
+
+func _add_landmark_box(parent: Node3D, center: Vector3, dimensions: Vector3, material: Material) -> void:
+	var mesh_node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh_node.mesh = mesh
+	mesh_node.position = center
+	mesh_node.material_override = material
+	parent.add_child(mesh_node)
+
+func _add_subway_entrances(chunk: Node3D, key: Vector2i) -> void:
+	# Manhattan-style station entrances are placed on a regular, city-scale grid.
+	var first_x := floori(chunk.position.x / 1024.0)
+	var last_x := floori((chunk.position.x + chunk_size) / 1024.0)
+	var first_z := floori(chunk.position.z / 1024.0)
+	var last_z := floori((chunk.position.z + chunk_size) / 1024.0)
+	for grid_x in range(first_x, last_x + 1):
+		for grid_z in range(first_z, last_z + 1):
+			var world_x := float(grid_x) * 1024.0 + 180.0
+			var world_z := float(grid_z) * 1024.0 + 180.0
+			if absf(world_x) > 2100.0 or absf(world_z) > 5000.0:
+				continue
+			if world_x < chunk.position.x or world_x >= chunk.position.x + chunk_size or world_z < chunk.position.z or world_z >= chunk.position.z + chunk_size:
+				continue
+			_build_subway_entrance(chunk, Vector3(world_x - chunk.position.x, 0.0, world_z - chunk.position.z), "OVERDRIVE SUBWAY")
+
+func _build_subway_entrance(parent: Node3D, local: Vector3, station_name: String) -> void:
+	var station := Node3D.new()
+	station.name = "SubwayEntrance"
+	station.position = local
+	parent.add_child(station)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color("#20272c")
+	var green := StandardMaterial3D.new()
+	green.albedo_color = Color("#287b57")
+	var stair_material := StandardMaterial3D.new()
+	stair_material.albedo_color = Color("#8b9296")
+	_add_landmark_box(station, Vector3(0, 0.3, 0), Vector3(7.0, 0.6, 5.0), dark)
+	for step in range(6):
+		var stair := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(2.2, 0.22, 0.65)
+		stair.mesh = mesh
+		stair.position = Vector3(0, 0.25 - float(step) * 0.25, -1.1 - float(step) * 0.58)
+		stair.material_override = stair_material
+		station.add_child(stair)
+	_add_landmark_box(station, Vector3(0, 2.3, 2.0), Vector3(4.0, 3.6, 0.3), green)
+	var sign := Label3D.new()
+	sign.text = "SUBWAY\n" + station_name
+	sign.font_size = 40
+	sign.pixel_size = 0.009
+	sign.position = Vector3(0, 2.2, 1.78)
+	sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	station.add_child(sign)
 
 func _district_for(world_position: Vector3) -> String:
 	var x := world_position.x
