@@ -177,6 +177,23 @@ func _add_chunk_roads(chunk: Node3D) -> void:
 		east_west.material_override = road_material
 		chunk.add_child(east_west)
 
+func _add_window_multimesh(parent: Node3D, width: float, height: float, transforms: Array[Transform3D], material: Material) -> void:
+	if transforms.is_empty():
+		return
+	var pane_mesh := BoxMesh.new()
+	pane_mesh.size = Vector3(width,height,0.12)
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = pane_mesh
+	multi.instance_count = transforms.size()
+	for idx in range(transforms.size()):
+		multi.set_instance_transform(idx,transforms[idx])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "FacadeWindowInstances"
+	instance.multimesh = multi
+	instance.material_override = material
+	parent.add_child(instance)
+
 func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, material: Material, rng: RandomNumberGenerator) -> void:
 	var building := StaticBody3D.new()
 	building.name = "ProceduralBuilding"
@@ -206,33 +223,29 @@ func _add_building(parent: Node3D, location: Vector3, dimensions: Vector3, mater
 	lit_glass.roughness = 0.4
 	var facade_trim := StandardMaterial3D.new()
 	facade_trim.albedo_color = Color("#b3aaa0")
-	var floor_count := mini(18, maxi(2, int(dimensions.y / 4.4)))
-	var front_cols := mini(8, maxi(2, int(dimensions.x / 12.0)))
-	var side_cols := mini(8, maxi(2, int(dimensions.z / 12.0)))
+	var floor_count := mini(12, maxi(2, int(dimensions.y / 4.4)))
+	var front_cols := mini(7, maxi(2, int(dimensions.x / 12.0)))
+	var side_cols := mini(7, maxi(2, int(dimensions.z / 12.0)))
 	var window_width := minf(3.4, dimensions.x / float(front_cols + 1))
 	var window_height := 1.65
+	var dark_transforms: Array[Transform3D] = []
+	var lit_transforms: Array[Transform3D] = []
 	for floor_index in range(floor_count):
 		var floor_y := -dimensions.y * 0.5 + 3.2 + float(floor_index) * (dimensions.y / float(floor_count))
 		for col in range(front_cols):
 			var x_pos := -dimensions.x * 0.5 + (float(col) + 1.0) * dimensions.x / float(front_cols + 1)
-			for face in [-1.0, 1.0]:
-				var pane := MeshInstance3D.new()
-				var pane_mesh := BoxMesh.new()
-				pane_mesh.size = Vector3(window_width, window_height, 0.12)
-				pane.mesh = pane_mesh
-				pane.position = Vector3(x_pos, floor_y, face * (dimensions.z * 0.5 + 0.06))
-				pane.material_override = lit_glass if rng.randf() < 0.12 else glass
-				building.add_child(pane)
+			for face in [-1.0,1.0]:
+				var tr := Transform3D(Basis(),Vector3(x_pos,floor_y,face*(dimensions.z*0.5+0.06)))
+				if rng.randf()<0.12: lit_transforms.append(tr)
+				else: dark_transforms.append(tr)
 		for col in range(side_cols):
 			var z_pos := -dimensions.z * 0.5 + (float(col) + 1.0) * dimensions.z / float(side_cols + 1)
-			for face in [-1.0, 1.0]:
-				var side_pane := MeshInstance3D.new()
-				var side_mesh := BoxMesh.new()
-				side_mesh.size = Vector3(0.12, window_height, window_width)
-				side_pane.mesh = side_mesh
-				side_pane.position = Vector3(face * (dimensions.x * 0.5 + 0.06), floor_y, z_pos)
-				side_pane.material_override = lit_glass if rng.randf() < 0.10 else glass
-				building.add_child(side_pane)
+			for face in [-1.0,1.0]:
+				var tr_side := Transform3D(Basis().rotated(Vector3.UP,PI*0.5),Vector3(face*(dimensions.x*0.5+0.06),floor_y,z_pos))
+				if rng.randf()<0.10: lit_transforms.append(tr_side)
+				else: dark_transforms.append(tr_side)
+	_add_window_multimesh(building,window_width,window_height,dark_transforms,glass)
+	_add_window_multimesh(building,window_width,window_height,lit_transforms,lit_glass)
 	# Continuous roof cornice and visible mechanical equipment for silhouette variety.
 	var roof_trim := MeshInstance3D.new()
 	var trim_mesh := BoxMesh.new()
