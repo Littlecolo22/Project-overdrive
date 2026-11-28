@@ -23,6 +23,7 @@ func _ready() -> void:
 	add_child(emergency_dispatch)
 	_build_ground()
 	_build_city_blockout()
+	_build_rivers_and_bridges()
 	_spawn_office_showcase()
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
