@@ -7,6 +7,7 @@ const MAT_FLOOR := Color("#343b43")
 const MAT_WOOD := Color("#76543b")
 const MAT_METAL := Color("#303b45")
 const MAT_GLASS := Color("#6c9eb2")
+const OFFICE_WORKER_SCRIPT := preload("res://scripts/office_worker.gd")
 const MAT_SCREEN := Color("#102c3b")
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	_build_workstations()
 	_build_lounge()
 	_build_lighting()
+	_spawn_office_workers()
 
 func _box(parent: Node3D, label: String, size: Vector3, at: Vector3, tint: Color, roughness := 0.78) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -111,3 +113,18 @@ func _build_lighting() -> void:
 		glow.emission = Color("#fff0d3")
 		glow.emission_energy_multiplier = 1.2
 		strip.material_override = glow
+
+func _spawn_office_workers() -> void:
+	var roster := [
+		{"name": "Maya", "role": "Manager", "position": Vector3(-4.4, 0, 3.0)},
+		{"name": "Jordan", "role": "Designer", "position": Vector3(4.4, 0, 3.0)},
+		{"name": "Alex", "role": "Coordinator", "position": Vector3(0, 0, -3.0)}
+	]
+	for details in roster:
+		var worker := CharacterBody3D.new()
+		worker.name = "OfficeWorker_" + str(details.name)
+		worker.set_script(OFFICE_WORKER_SCRIPT)
+		worker.set("display_name", details.name)
+		worker.set("role", details.role)
+		worker.position = details.position
+		add_child(worker)
