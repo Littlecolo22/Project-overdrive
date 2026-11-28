@@ -53,6 +53,9 @@ func receive_vehicle_impact(impact_velocity: Vector3) -> void:
 	is_fatal = impact_speed >= 12.0
 	down_timer = 0.0
 	impact_direction = impact_velocity.normalized()
+	var dispatch := get_tree().get_first_node_in_group("emergency_dispatch")
+	if dispatch and dispatch.has_method("report_accident"):
+		dispatch.report_accident(global_position, is_fatal)
 	remove_from_group("pedestrians")
 	velocity = Vector3.ZERO
 	if collision_shape:
