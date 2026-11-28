@@ -11,6 +11,7 @@ var body_mesh: MeshInstance3D
 var braking_for_crossing := false
 var stop_waits: Dictionary = {}
 var completed_stops: Dictionary = {}
+var impact_cooldowns: Dictionary = {}
 
 func _ready() -> void:
 	add_to_group("traffic_vehicles")
@@ -78,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = -0.1
 	move_and_slide()
+	_check_pedestrian_impacts(delta)
 	if global_position.x > 1080.0:
 		global_position.x = -1080.0
 	elif global_position.x < -1080.0:
@@ -86,6 +88,22 @@ func _physics_process(delta: float) -> void:
 		global_position.z = -1080.0
 	elif global_position.z < -1080.0:
 		global_position.z = 1080.0
+
+
+func _check_pedestrian_impacts(delta: float) -> void:
+	for key in impact_cooldowns.keys():
+		impact_cooldowns[key] = maxf(0.0, float(impact_cooldowns[key]) - delta)
+		if float(impact_cooldowns[key]) <= 0.0:
+			impact_cooldowns.erase(key)
+	for pedestrian in get_tree().get_nodes_in_group("pedestrians"):
+		if not pedestrian is OverdrivePedestrian:
+			continue
+		var pedestrian_id := pedestrian.get_instance_id()
+		if impact_cooldowns.has(pedestrian_id):
+			continue
+		if global_position.distance_to(pedestrian.global_position) <= 2.3 and speed >= 4.5:
+			pedestrian.receive_vehicle_impact(travel_axis * speed)
+			impact_cooldowns[pedestrian_id] = 2.0
 
 func _build_car() -> void:
 	var paint := StandardMaterial3D.new()
