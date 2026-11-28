@@ -167,20 +167,20 @@ func _try_interact() -> void:
 			if distance < nearest_distance and candidate.driver == null:
 				nearest = candidate
 				nearest_distance = distance
-\tif nearest != null:
-\t\tcurrent_vehicle = nearest
-\t\tnearest.enter(self)
-\t\treturn
-\tvar nearest_object: OverdriveInteractable
-\tvar object_distance := 3.2
-\tfor candidate in get_tree().get_nodes_in_group("world_interactable"):
-\t\tif candidate is OverdriveInteractable:
-\t\t\tvar distance := global_position.distance_to(candidate.global_position)
-\t\t\tif distance < object_distance:
-\t\t\t\tnearest_object = candidate
-\t\t\t\tobject_distance = distance
-\tif nearest_object != null:
-\t\tnearest_object.interact(self)
+	if nearest != null:
+		current_vehicle = nearest
+		nearest.enter(self)
+		return
+	var nearest_object: OverdriveInteractable
+	var object_distance := 3.2
+	for candidate in get_tree().get_nodes_in_group("world_interactable"):
+		if candidate is OverdriveInteractable:
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < object_distance:
+				nearest_object = candidate
+				object_distance = distance
+	if nearest_object != null:
+		nearest_object.interact(self)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
