@@ -43,3 +43,9 @@ The project uses Godot's Compatibility renderer. The initial district streamer l
 This repository includes `.github/workflows/android-apk.yml`. After pushing to `main`, GitHub Actions exports a debug-signed Android APK and uploads it as the `PROJECT-OVERDRIVE-Android-APK` workflow artifact. You can also start it manually from the Actions tab using **Build PROJECT OVERDRIVE Android APK**.
 
 The CI workflow uses the Godot 4.3 Android export image and the Android ARM64 target. This is a development APK, not a Play Store release. A production release should use a private signing keystore stored as GitHub Actions secrets.
+
+### Enterable subway station prototype
+- Manhattan-style subway entrances are now interactable from the street.
+- Entering creates a persistent underground station instance with a platform, tiled floor, track rails, overhead structure, station signage, and a stationary train-car visual.
+- The player arrives on the passenger platform and can use the return interaction to travel back to the street entrance.
+- This is a first playable station prototype: trains do not yet run on schedules, doors do not open, and the underground network is not yet connected between stations.
