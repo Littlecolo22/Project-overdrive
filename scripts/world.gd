@@ -146,10 +146,10 @@ func _build_street_details() -> void:
 
 func _spawn_traffic_system() -> void:
 	for intersection in [Vector2(-160, 160), Vector2(160, 160), Vector2(-160, -160), Vector2(160, -160)]:
-		var signal := Node3D.new()
-		signal.set_script(TRAFFIC_SIGNAL_SCRIPT)
-		signal.position = Vector3(intersection.x, 0.0, intersection.y)
-		add_child(signal)
+		var traffic_signal := Node3D.new()
+		traffic_signal.set_script(TRAFFIC_SIGNAL_SCRIPT)
+		traffic_signal.position = Vector3(intersection.x, 0.0, intersection.y)
+		add_child(traffic_signal)
 	for index in range(12):
 		var car := CharacterBody3D.new()
 		car.set_script(TRAFFIC_CAR_SCRIPT)
