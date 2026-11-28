@@ -166,7 +166,6 @@ func _update_rigged_animation() -> void:
 	if rigged_animation_player == null or not is_instance_valid(rigged_animation_player):
 		return
 	if _reaction_time_remaining > 0.0 and rigged_pet_clip != &"":
-		_play_rigged_clip(rigged_pet_clip)
 		return
 	var clip := rigged_idle_clip
 	var moving := false
