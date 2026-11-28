@@ -87,7 +87,7 @@ func interact(actor: Node) -> void:
 					else:
 						command_index = 3
 						if actor.has_method("show_interaction_message"):
-						actor.show_interaction_message("No pet food available")
+							actor.show_interaction_message("No pet food available")
 			_play_reaction()
 		return
 	if not has_been_petted:
