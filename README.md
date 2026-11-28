@@ -49,3 +49,10 @@ The CI workflow uses the Godot 4.3 Android export image and the Android ARM64 ta
 - Entering creates a persistent underground station instance with a platform, tiled floor, track rails, overhead structure, station signage, and a stationary train-car visual.
 - The player arrives on the passenger platform and can use the return interaction to travel back to the street entrance.
 - This is a first playable station prototype: trains do not yet run on schedules, doors do not open, and the underground network is not yet connected between stations.
+
+### Subway train service prototype
+- Enterable street entrances generate underground platforms on demand.
+- A low-cost train model now cycles through approach, platform dwell, departure, and out-of-station phases.
+- Train doors animate open while the train is stopped and close before departure.
+- Station interiors are generated only when entered, rather than being loaded across the whole streamed city.
+- This is a visual service prototype: passengers cannot board yet, stations are not connected, and train schedules are not synchronized across stations.
