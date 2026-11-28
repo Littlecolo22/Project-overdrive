@@ -2,6 +2,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const VEHICLE_SCENE := preload("res://scenes/vehicle.tscn")
+const MISSION_SCENE := preload("res://scenes/mission_checkpoint.tscn")
 
 var player: OverdrivePlayer
 var game_started := false
@@ -11,6 +12,7 @@ func _ready() -> void:
 	_build_ground()
 	_build_city_blockout()
 	_spawn_starter_vehicle()
+	_spawn_first_mission()
 	_build_character_creator()
 
 func _build_lighting() -> void:
@@ -118,6 +120,12 @@ func _spawn_starter_vehicle() -> void:
 	car.name = "StarterStreetCar"
 	car.position = Vector3(3.2, 0.0, 35.0)
 	add_child(car)
+
+func _spawn_first_mission() -> void:
+	var checkpoint: OverdriveMissionCheckpoint = MISSION_SCENE.instantiate()
+	checkpoint.name = "FirstDriveCheckpoint"
+	checkpoint.position = Vector3(3.2, 0.0, -220.0)
+	add_child(checkpoint)
 
 func _build_character_creator() -> void:
 	var layer := CanvasLayer.new()
