@@ -51,12 +51,23 @@ jobs:
         shell: bash
         run: |
           mkdir -p ~/.config/godot "$HOME/.android"
+          JAVA_BIN="$(readlink -f "$(command -v javac)")"
+          if [ -z "$JAVA_BIN" ]; then
+            echo "JDK compiler javac was not found"
+            exit 1
+          fi
+          JAVA_HOME_DETECTED="$(dirname "$(dirname "$JAVA_BIN")")"
+          echo "Using Java SDK: $JAVA_HOME_DETECTED"
+          java -version
           SETTINGS="$HOME/.config/godot/editor_settings-4.tres"
           if [ ! -s "$SETTINGS" ] || ! grep -Fq '[gd_resource' "$SETTINGS"; then
             printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' > "$SETTINGS"
           fi
           if ! grep -q 'export/android/android_sdk_path' "$SETTINGS"; then
             printf '%s\n' "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$SETTINGS"
+          fi
+          if ! grep -q 'export/android/java_sdk_path' "$SETTINGS"; then
+            printf '%s\n' "export/android/java_sdk_path = \"$JAVA_HOME_DETECTED\"" >> "$SETTINGS"
           fi
           if ! grep -q 'export/android/debug_keystore' "$SETTINGS"; then
             printf '%s\n' "export/android/debug_keystore = \"$HOME/.android/debug.keystore\"" >> "$SETTINGS"
@@ -78,6 +89,9 @@ jobs:
       - name: Export debug APK
         run: |
           mkdir -p build
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" \
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" \
           godot --headless --verbose --path . --export-debug "Android" build/PROJECT_OVERDRIVE.apk
           test -s build/PROJECT_OVERDRIVE.apk
 
