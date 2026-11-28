@@ -38,6 +38,7 @@ var right_arm: Node3D
 func _ready() -> void:
 	add_to_group("player")
 	_load_progress()
+	_apply_camera_visibility()
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	else:
@@ -82,6 +83,7 @@ func apply_character(new_name: String, outfit: String, skin: String = "Medium", 
 		clothing.albedo_color = Color("#397d9d")
 	body_visual.material_override = clothing
 	_build_character_details(skin, hairstyle, hair_color)
+	_apply_camera_visibility()
 
 	var name_tag := get_node_or_null("CharacterNameTag") as Label3D
 	if name_tag == null:
@@ -306,8 +308,16 @@ func toggle_camera() -> void:
 			spring_arm.spring_length = 8.5
 			camera.position = Vector3.ZERO
 			camera.fov = 82.0
+	_apply_camera_visibility()
 	if mobile_controls_ref:
 		mobile_controls_ref.set_camera_prompt(["VIEW: FIRST", "VIEW: CLOSE", "VIEW: THIRD", "VIEW: WIDE"][camera_mode])
+
+func _apply_camera_visibility() -> void:
+	# Keep the player mesh out of the first-person camera while retaining it in every external view.
+	if body_visual:
+		body_visual.visible = not first_person
+	if details_root:
+		details_root.visible = not first_person
 
 func sit_at(world_position: Vector3, facing: float) -> void:
 	is_lying = false
