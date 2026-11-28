@@ -9,6 +9,7 @@ const TRAFFIC_CAR_SCRIPT := preload("res://scripts/traffic_ai.gd")
 const PEDESTRIAN_SCRIPT := preload("res://scripts/pedestrian.gd")
 const CITY_STREAMER_SCRIPT := preload("res://scripts/city_streamer.gd")
 const EMERGENCY_DISPATCH_SCRIPT := preload("res://scripts/emergency_dispatch.gd")
+const OFFICE_ENVIRONMENT_SCRIPT := preload("res://scripts/office_environment.gd")
 
 var player: OverdrivePlayer
 var city_streamer: Node3D
@@ -22,6 +23,7 @@ func _ready() -> void:
 	add_child(emergency_dispatch)
 	_build_ground()
 	_build_city_blockout()
+	_spawn_office_showcase()
 	_spawn_starter_vehicle()
 	_spawn_first_mission()
 	_spawn_interaction_demo()
@@ -445,3 +447,10 @@ func _spawn_store_clerk() -> void:
 	head.material_override = skin_material
 	clerk.add_child(head)
 	add_child(clerk)
+
+func _spawn_office_showcase() -> void:
+	var office := Node3D.new()
+	office.name = "MayaOfficeShowcase"
+	office.set_script(OFFICE_ENVIRONMENT_SCRIPT)
+	office.position = Vector3(28, 0, 22)
+	add_child(office)
