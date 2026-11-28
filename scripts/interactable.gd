@@ -1,0 +1,70 @@
+extends Area3D
+class_name OverdriveInteractable
+
+@export_enum("door", "seat", "cash_register", "weapon_pickup", "handshake") var interaction_type := "door"
+@export var prompt := "Interact"
+@export var one_time := false
+@export var cash_reward := 250
+@export var weapon_name := "Assault Rifle"
+@export var seat_height := 0.48
+@export var hinge_angle_degrees := 92.0
+
+var used := false
+var opened := false
+
+func _ready() -> void:
+	add_to_group("world_interactable")
+	monitoring = true
+
+func get_prompt() -> String:
+	if interaction_type == "door":
+		return "Close door" if opened else "Open door"
+	if interaction_type == "seat":
+		return "Sit down"
+	if interaction_type == "cash_register":
+		return "Take cash" if not used else "Empty register"
+	if interaction_type == "weapon_pickup":
+		return "Pick up " + weapon_name if not used else "Collected"
+	if interaction_type == "handshake":
+		return "Shake hands"
+	return prompt
+
+func interact(actor: Node) -> void:
+	if actor == null:
+		return
+	match interaction_type:
+		"door":
+			opened = not opened
+			var target_rotation := rotation.y + deg_to_rad(-hinge_angle_degrees if opened else hinge_angle_degrees)
+			var tween := create_tween()
+			tween.tween_property(self, "rotation:y", target_rotation, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_feedback(actor, "Door opened" if opened else "Door closed")
+		"seat":
+			if actor.has_method("sit_at"):
+				actor.sit_at(global_transform * Vector3(0, seat_height, 0), global_rotation.y)
+		"cash_register":
+			if used:
+				_feedback(actor, "The register is empty")
+			else:
+				used = true
+				if actor.has_method("add_cash"):
+					actor.add_cash(cash_reward)
+				_feedback(actor, "Cash taken: $%d" % cash_reward)
+		"weapon_pickup":
+			if used:
+				_feedback(actor, "Already collected")
+			else:
+				used = true
+				if actor.has_method("add_weapon"):
+					actor.add_weapon(weapon_name)
+				visible = false
+				monitoring = false
+				_feedback(actor, weapon_name + " added to inventory")
+		"handshake":
+			if actor.has_method("perform_gesture"):
+				actor.perform_gesture("handshake")
+			_feedback(actor, "Handshake")
+
+func _feedback(actor: Node, message: String) -> void:
+	if actor.has_method("show_interaction_message"):
+		actor.show_interaction_message(message)
