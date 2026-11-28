@@ -53,19 +53,23 @@ jobs:
           mkdir -p ~/.config/godot "$HOME/.android"
           SETTINGS="$HOME/.config/godot/editor_settings-4.tres"
           if [ ! -s "$SETTINGS" ] || ! grep -Fq '[gd_resource' "$SETTINGS"; then
-            printf '[gd_resource type="EditorSettings" format=3]\\n\\n[resource]\\n' > "$SETTINGS"
+            printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' > "$SETTINGS"
           fi
           if ! grep -q 'export/android/android_sdk_path' "$SETTINGS"; then
-            printf '\nexport/android/android_sdk_path = "%s"\n' "$ANDROID_HOME" >> "$SETTINGS"
+            printf '%s\n' "export/android/android_sdk_path = \"$ANDROID_HOME\"" >> "$SETTINGS"
           fi
           if ! grep -q 'export/android/debug_keystore' "$SETTINGS"; then
-            printf 'export/android/debug_keystore = "%s/debug.keystore"\n' "$HOME/.android" >> "$SETTINGS"
+            printf '%s\n' "export/android/debug_keystore = \"$HOME/.android/debug.keystore\"" >> "$SETTINGS"
           fi
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          printf 'export/android/debug_keystore_user = "androiddebugkey"\n' >> "$SETTINGS"
-          printf 'export/android/debug_keystore_pass = "android"\n' >> "$SETTINGS"
+          if ! grep -q 'export/android/debug_keystore_user' "$SETTINGS"; then
+            printf '%s\n' 'export/android/debug_keystore_user = "androiddebugkey"' >> "$SETTINGS"
+          fi
+          if ! grep -q 'export/android/debug_keystore_pass' "$SETTINGS"; then
+            printf '%s\n' 'export/android/debug_keystore_pass = "android"' >> "$SETTINGS"
+          fi
           cat "$SETTINGS"
 
       - name: Import project and check scripts
