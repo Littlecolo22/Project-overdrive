@@ -291,6 +291,7 @@ func _add_interactable(node_name: String, kind: String, location: Vector3, dimen
 	collision.shape = shape
 	item.add_child(collision)
 	var visual := MeshInstance3D.new()
+	visual.name = "Visual"
 	var mesh := BoxMesh.new()
 	mesh.size = dimensions
 	visual.mesh = mesh
@@ -301,6 +302,7 @@ func _add_interactable(node_name: String, kind: String, location: Vector3, dimen
 	item.add_child(visual)
 	if kind == "computer":
 		var screen := MeshInstance3D.new()
+		screen.name = "Screen"
 		var screen_mesh := BoxMesh.new()
 		screen_mesh.size = Vector3(dimensions.x * 0.82, dimensions.y * 0.62, 0.045)
 		screen.mesh = screen_mesh
