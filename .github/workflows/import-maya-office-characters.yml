@@ -25,7 +25,7 @@ jobs:
             curl --fail --location --retry 3 \
               "https://raw.githubusercontent.com/Littlecolo22/Mayas-office-/main/Maya_office_graphics_part${part}.zip" \
               -o "/tmp/maya-office-part${part}.zip"
-            unzip -oq "/tmp/maya-office-part${part}.zip" -d /tmp/maya-office-extracted
+            unzip -q "/tmp/maya-office-part${part}.zip" -d "/tmp/maya-office-extracted/Maya_office_graphics_part${part}"
           done
 
       - name: Install selected character models
