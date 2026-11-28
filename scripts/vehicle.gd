@@ -105,6 +105,30 @@ func _build_car_details(paint: Material, glass: Material, rubber: Material) -> v
 	_add_box_detail("ExhaustTipRight",Vector3(0.62,0.34,2.22),Vector3(0.18,0.10,0.12),chrome)
 	_add_box_detail("WiperLeft",Vector3(-0.34,1.18,-1.06),Vector3(0.58,0.025,0.045),rubber)
 	_add_box_detail("WiperRight",Vector3(0.34,1.18,-1.06),Vector3(0.58,0.025,0.045),rubber)
+	# Cabin pieces remain visible through the generated glass from close camera views.
+	var cabin := StandardMaterial3D.new()
+	cabin.albedo_color = Color("#252b31")
+	cabin.roughness = 0.82
+	var seat_material := StandardMaterial3D.new()
+	seat_material.albedo_color = Color("#343b42")
+	seat_material.roughness = 0.9
+	_add_box_detail("Dashboard",Vector3(0,1.12,-0.72),Vector3(1.48,0.22,0.34),cabin)
+	_add_box_detail("CenterConsole",Vector3(0,0.82,-0.05),Vector3(0.30,0.24,0.82),cabin)
+	_add_box_detail("InstrumentCluster",Vector3(0,1.26,-0.88),Vector3(0.48,0.12,0.08),chrome)
+	_add_box_detail("FrontSeatLeft",Vector3(-0.43,0.92,0.04),Vector3(0.48,0.68,0.54),seat_material)
+	_add_box_detail("FrontSeatRight",Vector3(0.43,0.92,0.04),Vector3(0.48,0.68,0.54),seat_material)
+	_add_box_detail("RearBench",Vector3(0,0.88,1.05),Vector3(1.18,0.42,0.42),seat_material)
+	_add_box_detail("RearViewMirror",Vector3(0,1.62,-0.86),Vector3(0.28,0.07,0.08),chrome)
+	var steering := MeshInstance3D.new()
+	steering.name = "SteeringWheel"
+	var steering_mesh := TorusMesh.new()
+	steering_mesh.inner_radius = 0.13
+	steering_mesh.outer_radius = 0.17
+	steering.mesh = steering_mesh
+	steering.position = Vector3(-0.43,1.28,-0.56)
+	steering.rotation.x = deg_to_rad(68.0)
+	steering.material_override = rubber
+	_car_detail_root.add_child(steering)
 
 func _add_box_detail(detail_name: String, local_position: Vector3, dimensions: Vector3, material: Material) -> void:
 	var mesh_instance:=MeshInstance3D.new()
