@@ -136,6 +136,9 @@ func _check_accident_collisions(delta: float) -> void:
 			var relative_speed := absf(current_speed - float(other.get("speed")))
 			if relative_speed >= 4.0:
 				vehicle_damage = minf(100.0, vehicle_damage + relative_speed * 1.8)
+				var dispatch := get_tree().get_first_node_in_group("emergency_dispatch")
+				if dispatch and dispatch.has_method("report_accident"):
+					dispatch.report_accident(global_position, vehicle_damage >= 45.0)
 				current_speed *= -0.18
 				crash_cooldowns[other_id] = 1.25
 				if body_paint:
