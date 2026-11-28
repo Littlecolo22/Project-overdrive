@@ -63,3 +63,21 @@ The existing animal controller still owns roaming, flight paths, follow/stay/sit
 The optional animal visual hookup supports separate idle, walk, run, bird-fly, sit, play, and pet/reaction clips. The pet/reaction clip is given a short priority window so the regular locomotion selector does not immediately overwrite it on the next frame. Clip names remain per-instance exports because different GLB sources may name actions differently.
 
 For realistic cat and dog candidates, the current Vinish.Dev pages list six clips per model: cats use Idle, Walk, Trot, Run, Sit, and Meow; dogs use Idle, Walk, Trot, Run, Sit, and Bark. The models are CC BY 4.0, so preserve creator attribution. Verify exact imported GLB clip names and optimize their reported 57k–131k (cats) / 62k–98k (dogs) triangle counts for Android before use.
+
+## NPC weapon-hit and death reactions
+
+`OverdrivePedestrian` now exposes an optional rigged visual scene and animation clip exports. Assign a humanoid GLB scene to `rigged_model_scene`, then map the exact imported AnimationPlayer names to idle, walk, directional hit reactions, and death. The procedural pedestrian remains visible if the imported scene or AnimationPlayer is missing.
+
+The damage interface is `apply_damage(amount, impact_world_position, fatal)`. The weapon/projectile system should call it after a confirmed hit, passing the impact point in world coordinates. The controller chooses front/back/left/right hit clips from that point, briefly pauses patrol movement, and calls `die()` when health reaches zero or the hit is fatal. `die()` stops patrol and plays the configured death clip. `revive()` is available for scripted respawns.
+
+### Animation source and licensing
+
+- KinemIQ's 35-animation CC0 pack provides GLB/FBX clips on one 66-bone humanoid skeleton, including hit reactions and a death animation. It is a suitable first Godot import/retarget test. Source: https://huggingface.co/datasets/Kinemiq/free-game-animations
+- KinemIQ's free animation library also lists specific hit and fall clips; verify each clip's license and attribution before export/use. Source: https://kinemiq.app/free-death-animations/
+- Cosindra lists shot-specific reactions such as shot-and-fall, shoulder hits, and collapse animations, but the download/usage terms must be checked for each selected take before adding them to the project. Source: https://cosindra.ai/motionsmith/free-animations/reactions
+
+Do not assume that a free preview means unrestricted redistribution. Record the exact clip license and required attribution in `assets/attribution/DATASET_CREDITS.md`.
+
+### Current integration boundary
+
+The pedestrian controller now supplies the damage/reaction/death hooks, but the existing weapon system has not yet been connected to `apply_damage()`. No external animation GLBs have been imported or assigned, and no Godot editor or Android runtime test has been performed. This keeps the feature opt-in and avoids pretending the visual clips are already present.
