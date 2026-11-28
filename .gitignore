@@ -1,0 +1,7 @@
+.godot/
+.import/
+build/
+export.cfg
+*.keystore
+*.jks
+.DS_Store
