@@ -199,11 +199,11 @@ func _spawn_traffic_system() -> void:
 		var horizontal := index % 2 == 0
 		if horizontal:
 			car.position = Vector3(-850.0 + float(index) * 135.0, 0.0, 157.3 if index % 4 == 0 else 162.7)
-			car.travel_axis = Vector3(1, 0, 0) if index % 4 == 0 else Vector3(-1, 0, 0)
+			car.set("travel_axis", Vector3(1, 0, 0) if index % 4 == 0 else Vector3(-1, 0, 0))
 		else:
 			car.position = Vector3(157.3 if index % 4 == 1 else 162.7, 0.0, -850.0 + float(index) * 135.0)
-			car.travel_axis = Vector3(0, 0, 1) if index % 4 == 1 else Vector3(0, 0, -1)
-		car.cruise_speed = 7.5 + float(index % 4) * 0.8
+			car.set("travel_axis", Vector3(0, 0, 1) if index % 4 == 1 else Vector3(0, 0, -1))
+		car.set("cruise_speed", 7.5 + float(index % 4) * 0.8)
 		add_child(car)
 
 func _spawn_pedestrian_population() -> void:
@@ -211,13 +211,13 @@ func _spawn_pedestrian_population() -> void:
 		var npc := CharacterBody3D.new()
 		npc.set_script(PEDESTRIAN_SCRIPT)
 		npc.position = Vector3(-190.0 + float(index) * 38.0, 0.0, 171.0)
-		npc.patrol_distance = 14.0 + float(index % 3) * 4.0
+		npc.set("patrol_distance", 14.0 + float(index % 3) * 4.0)
 		add_child(npc)
 	for index in range(8):
 		var npc := CharacterBody3D.new()
 		npc.set_script(PEDESTRIAN_SCRIPT)
 		npc.position = Vector3(-190.0 + float(index) * 48.0, 0.0, -171.0)
-		npc.patrol_distance = 12.0 + float(index % 4) * 3.0
+		npc.set("patrol_distance", 12.0 + float(index % 4) * 3.0)
 		add_child(npc)
 
 func _build_rivers_and_bridges() -> void:
