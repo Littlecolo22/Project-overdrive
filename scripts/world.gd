@@ -268,11 +268,6 @@ func _spawn_interaction_demo() -> void:
 	shop_mat.albedo_color = Color("#8b969d")
 	shop_mesh.material_override = shop_mat
 	shop.add_child(shop_mesh)
-	var shop_collision := CollisionShape3D.new()
-	var shop_shape := BoxShape3D.new()
-	shop_shape.size = shop_box.size
-	shop_collision.shape = shop_shape
-	shop.add_child(shop_collision)
 	add_child(shop)
 
 	_add_interactable("StoreDoor", "door", Vector3(0, 1.1, 19.35), Vector3(1.1, 2.2, 0.12), Color("#5b3928"))
