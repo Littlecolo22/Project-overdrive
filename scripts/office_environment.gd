@@ -8,12 +8,14 @@ const MAT_WOOD := Color("#76543b")
 const MAT_METAL := Color("#303b45")
 const MAT_GLASS := Color("#6c9eb2")
 const OFFICE_WORKER_SCRIPT := preload("res://scripts/office_worker.gd")
+const OFFICE_STATION_SCRIPT := preload("res://scripts/office_station.gd")
 const MAT_SCREEN := Color("#102c3b")
 
 func _ready() -> void:
 	_build_room()
 	_build_workstations()
 	_build_lounge()
+	_build_meeting_area()
 	_build_lighting()
 	_spawn_office_workers()
 
@@ -75,6 +77,7 @@ func _build_workstations() -> void:
 					_box(desk, "Steel desk leg", Vector3(0.09, 1.0, 0.09), Vector3(leg_x, 0.5, leg_z), MAT_METAL)
 			_box(desk, "Monitor housing", Vector3(1.15, 0.76, 0.09), Vector3(0, 1.58, -0.32), MAT_METAL)
 			_box(desk, "Live monitor", Vector3(1.04, 0.63, 0.025), Vector3(0, 1.59, -0.265), MAT_SCREEN, 0.25)
+			_add_computer_station(desk, "Workstation %s-%s" % [str(side), str(row)])
 			_box(desk, "Keyboard", Vector3(0.78, 0.035, 0.26), Vector3(0, 1.16, 0.35), Color("#aeb8bf"))
 			_box(desk, "Monitor stand", Vector3(0.12, 0.3, 0.12), Vector3(0, 1.18, -0.32), MAT_METAL)
 			_cylinder(desk, "Chair base", 0.42, 0.08, Vector3(0, 0.48, 1.25), MAT_METAL)
@@ -113,6 +116,60 @@ func _build_lighting() -> void:
 		glow.emission = Color("#fff0d3")
 		glow.emission_energy_multiplier = 1.2
 		strip.material_override = glow
+
+
+func _add_computer_station(desk: Node3D, label: String) -> void:
+	var station := Area3D.new()
+	station.name = "Interactive_" + label.replace(" ", "_")
+	station.set_script(OFFICE_STATION_SCRIPT)
+	station.set("station_type", "computer")
+	station.set("station_name", label)
+	station.position = Vector3(0, 1.55, -0.32)
+	var visual := Node3D.new()
+	visual.name = "Visual"
+	station.add_child(visual)
+	var screen := MeshInstance3D.new()
+	screen.name = "Screen"
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(1.04, 0.63, 0.03)
+	screen.mesh = mesh
+	var material := StandardMaterial3D.new()
+	material.albedo_color = MAT_SCREEN
+	screen.material_override = material
+	visual.add_child(screen)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 0.85
+	collision.shape = shape
+	station.add_child(collision)
+	desk.add_child(station)
+
+func _build_meeting_area() -> void:
+	var room := Node3D.new()
+	room.name = "ExecutiveMeetingArea"
+	room.position = Vector3(0, 0, -0.8)
+	add_child(room)
+	_box(room, "Meeting table", Vector3(4.8, 0.16, 2.0), Vector3(0, 0.82, 0), MAT_WOOD)
+	for x in [-2.0, 2.0]:
+		for z in [-0.65, 0.65]:
+			_box(room, "Table support", Vector3(0.12, 0.78, 0.12), Vector3(x, 0.4, z), MAT_METAL)
+	for x in [-2.4, -1.2, 0.0, 1.2, 2.4]:
+		for z in [-1.75, 1.75]:
+			_box(room, "Meeting chair seat", Vector3(0.82, 0.18, 0.78), Vector3(x, 0.55, z), Color("#344e61"))
+			_box(room, "Meeting chair back", Vector3(0.82, 0.85, 0.14), Vector3(x, 0.98, z + (0.34 if z > 0 else -0.34)), Color("#344e61"))
+	_box(room, "Conference display", Vector3(2.8, 1.55, 0.12), Vector3(0, 2.35, -3.2), Color("#1b303d"))
+	var meeting := Area3D.new()
+	meeting.name = "MeetingStartPoint"
+	meeting.set_script(OFFICE_STATION_SCRIPT)
+	meeting.set("station_type", "meeting")
+	meeting.set("station_name", "Executive conference")
+	meeting.position = Vector3(0, 0.8, 0)
+	var collision := CollisionShape3D.new()
+	var shape := SphereShape3D.new()
+	shape.radius = 1.4
+	collision.shape = shape
+	meeting.add_child(collision)
+	room.add_child(meeting)
 
 func _spawn_office_workers() -> void:
 	var roster := [
