@@ -15,6 +15,7 @@ var driver: OverdrivePlayer
 var current_speed := 0.0
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var wheels: Array[MeshInstance3D] = []
+var _car_detail_root: Node3D
 
 func _ready() -> void:
 	add_to_group("drivable_vehicle")
@@ -38,6 +39,67 @@ func _ready() -> void:
 	rubber.roughness = 0.92
 	for wheel in wheels:
 		wheel.material_override = rubber
+	_build_car_details(paint, glass, rubber)
+
+func _build_car_details(paint: Material, glass: Material, rubber: Material) -> void:
+	_car_detail_root = Node3D.new()
+	_car_detail_root.name = "GeneratedCarDetails"
+	$Visual.add_child(_car_detail_root)
+	var chrome := StandardMaterial3D.new()
+	chrome.albedo_color = Color("#aeb8c1")
+	chrome.metallic = 0.75
+	chrome.roughness = 0.22
+	var headlight := StandardMaterial3D.new()
+	headlight.albedo_color = Color("#f4e8c2")
+	headlight.emission_enabled = true
+	headlight.emission = Color("#e8dba7")
+	headlight.emission_energy_multiplier = 0.55
+	var tail := StandardMaterial3D.new()
+	tail.albedo_color = Color("#a83232")
+	tail.emission_enabled = true
+	tail.emission = Color("#a81f22")
+	tail.emission_energy_multiplier = 0.45
+	_add_box_detail("FrontBumper",Vector3(0,0.48,-2.13),Vector3(2.04,0.24,0.20),chrome)
+	_add_box_detail("RearBumper",Vector3(0,0.48,2.13),Vector3(2.04,0.24,0.20),chrome)
+	_add_box_detail("Grille",Vector3(0,0.72,-2.12),Vector3(0.82,0.22,0.06),rubber)
+	for side in [-1.0,1.0]:
+		_add_box_detail("Headlamp",Vector3(side*0.72,0.83,-2.10),Vector3(0.42,0.22,0.08),headlight)
+		_add_box_detail("TailLamp",Vector3(side*0.76,0.82,2.10),Vector3(0.32,0.24,0.08),tail)
+		_add_box_detail("Mirror",Vector3(side*1.08,1.26,-0.72),Vector3(0.24,0.15,0.28),paint)
+		_add_box_detail("DoorHandle",Vector3(side*1.015,0.98,-0.10),Vector3(0.06,0.08,0.24),chrome)
+		_add_box_detail("SideGlassFront",Vector3(side*0.83,1.36,-0.40),Vector3(0.05,0.40,0.78),glass)
+		_add_box_detail("SideGlassRear",Vector3(side*0.83,1.36,0.70),Vector3(0.05,0.40,0.58),glass)
+		var hub:=MeshInstance3D.new()
+		var hubmesh:=CylinderMesh.new()
+		hubmesh.top_radius=0.17
+		hubmesh.bottom_radius=0.17
+		hubmesh.height=0.04
+		hub.mesh=hubmesh
+		hub.rotation.z=deg_to_rad(90)
+		hub.position=Vector3(side*1.14,0.36,-1.35)
+		hub.material_override=chrome
+		_car_detail_root.add_child(hub)
+		var hubrear:=MeshInstance3D.new()
+		hubrear.mesh=hubmesh
+		hubrear.rotation.z=deg_to_rad(90)
+		hubrear.position=Vector3(side*1.14,0.36,1.35)
+		hubrear.material_override=chrome
+		_car_detail_root.add_child(hubrear)
+	_add_box_detail("Windshield",Vector3(0,1.40,-0.82),Vector3(1.42,0.46,0.06),glass)
+	_add_box_detail("RearWindow",Vector3(0,1.40,1.26),Vector3(1.36,0.42,0.06),glass)
+	_add_box_detail("Hood",Vector3(0,0.98,-1.40),Vector3(1.76,0.07,1.18),paint)
+	_add_box_detail("Roof",Vector3(0,1.72,0.24),Vector3(1.66,0.10,1.36),paint)
+	_add_box_detail("RoofRackCrossbar",Vector3(0,1.81,0.18),Vector3(1.40,0.05,0.08),chrome)
+
+func _add_box_detail(detail_name: String, local_position: Vector3, dimensions: Vector3, material: Material) -> void:
+	var mesh_instance:=MeshInstance3D.new()
+	mesh_instance.name=detail_name
+	var box:=BoxMesh.new()
+	box.size=dimensions
+	mesh_instance.mesh=box
+	mesh_instance.position=local_position
+	mesh_instance.material_override=material
+	_car_detail_root.add_child(mesh_instance)
 
 func can_enter(candidate: OverdrivePlayer) -> bool:
 	return driver == null and global_position.distance_to(candidate.global_position) <= 4.0

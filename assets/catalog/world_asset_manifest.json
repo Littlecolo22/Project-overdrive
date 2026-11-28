@@ -1,0 +1,413 @@
+{
+  "schema_version": 1,
+  "project": "PROJECT OVERDRIVE",
+  "engine": "Godot 4",
+  "runtime_target": "Android",
+  "preferred_format": "GLB/glTF 2.0",
+  "import_policy": {
+    "preserve_source_files": true,
+    "verify_license_per_pack": true,
+    "keep_attribution": true,
+    "generate_lods": true,
+    "mobile_texture_target": "1K or lower unless hero asset",
+    "mobile_triangles": "Use LODs and distance culling; do not load all assets at once",
+    "no_stylized_cube_animals": true,
+    "source_library_path": "asset_source_library/",
+    "android_export_excluded": true,
+    "runtime_import_rule": "Select, optimize, and move only tested assets into runtime folders; source library is excluded from Android exports."
+  },
+  "import_sets": [
+    {
+      "id": "realistic_cats",
+      "category": "characters.animals.cats",
+      "source": "https://vinish.dev/free-3d-models/cats",
+      "license": "CC-BY-4.0",
+      "format": "GLB",
+      "items": 12,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Trot",
+        "Run",
+        "Sit",
+        "Meow"
+      ],
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/cats/cats-part-1.zip",
+        "https://vinish-models.pages.dev/cats/cats-part-2.zip"
+      ]
+    },
+    {
+      "id": "realistic_dogs",
+      "category": "characters.animals.dogs",
+      "source": "https://vinish.dev/free-3d-models/dogs",
+      "license": "CC-BY-4.0",
+      "format": "GLB",
+      "items": 12,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Trot",
+        "Run",
+        "Sit",
+        "Bark"
+      ],
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/dogs/dogs-part-1.zip",
+        "https://vinish-models.pages.dev/dogs/dogs-part-2.zip"
+      ]
+    },
+    {
+      "id": "realistic_birds",
+      "category": "characters.animals.birds",
+      "source": "https://vinish.dev/free-3d-models/birds",
+      "license": "CC-BY-4.0",
+      "format": "GLB",
+      "items": 12,
+      "animations": [
+        "Idle",
+        "Walk",
+        "Peck",
+        "Call",
+        "Fly",
+        "Glide"
+      ],
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://vinish-models.pages.dev/birds/birds.zip"
+      ]
+    },
+    {
+      "id": "realistic_cars",
+      "category": "vehicles.cars",
+      "source": "https://vinish.dev/free-3d-models/realistic-cars",
+      "license": "CC-BY-4.0",
+      "format": "GLB",
+      "items": 12,
+      "parts": [
+        "Body",
+        "Wheel_FL",
+        "Wheel_FR",
+        "Wheel_RL",
+        "Wheel_RR",
+        "Steering_Wheel"
+      ],
+      "status": "workflow_ready",
+      "archive_urls": [
+        "https://models.vinish.dev/realistic-cars/realistic-cars-part-1.zip",
+        "https://models.vinish.dev/realistic-cars/realistic-cars-part-2.zip"
+      ],
+      "mobile_note": "Hero models 115k–176k triangles each; create lower-detail traffic LODs before use in crowds."
+    },
+    {
+      "id": "city_modular_environment",
+      "category": "environments.city",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "collections": [
+        "city-kit-commercial",
+        "city-kit-suburban",
+        "city-kit-industrial",
+        "city-kit-roads",
+        "modular-buildings",
+        "nature-kit"
+      ],
+      "status": "workflow_ready"
+    },
+    {
+      "id": "vehicle_expansion",
+      "category": "vehicles",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "collections": [
+        "car-kit",
+        "train-kit",
+        "watercraft-kit",
+        "bikes-motorcycles"
+      ],
+      "status": "workflow_ready"
+    },
+    {
+      "id": "human_characters",
+      "category": "characters.humans",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "MIT",
+      "format": "GLB",
+      "collections": [
+        "rigged-adults",
+        "rigged-professions"
+      ],
+      "status": "workflow_ready",
+      "note": "Retain MIT license and copyright notices from the original collections."
+    },
+    {
+      "id": "world_props",
+      "category": "props",
+      "source": "https://models.codelove.in/llms.txt",
+      "license": "CC0-1.0",
+      "format": "GLB",
+      "collections": [
+        "furniture-kit",
+        "furniture-bits",
+        "mini-market",
+        "food-kit",
+        "restaurant-bits"
+      ],
+      "status": "workflow_ready"
+    }
+  ],
+  "prop_catalog": {
+    "Tools & Implements": [
+      "hand axe",
+      "hammer",
+      "knife",
+      "needle",
+      "saw",
+      "wrench",
+      "drill",
+      "plow",
+      "scissors",
+      "shovel",
+      "microscope",
+      "telescope"
+    ],
+    "Shelter & Structures": [
+      "hut",
+      "house",
+      "castle",
+      "pyramid",
+      "bridge",
+      "dam",
+      "skyscraper",
+      "tunnel",
+      "lighthouse",
+      "stadium"
+    ],
+    "Containers & Household": [
+      "pot",
+      "jar",
+      "bottle",
+      "bucket",
+      "basket",
+      "bag",
+      "box",
+      "cup",
+      "plate",
+      "spoon",
+      "chair",
+      "table",
+      "bed",
+      "lamp",
+      "mirror",
+      "door",
+      "lock",
+      "key"
+    ],
+    "Clothing & Adornment": [
+      "shirt",
+      "shoes",
+      "hat",
+      "belt",
+      "button",
+      "zipper",
+      "ring",
+      "necklace",
+      "watch",
+      "glasses"
+    ],
+    "Transportation": [
+      "wheel",
+      "cart",
+      "boat",
+      "ship",
+      "bicycle",
+      "car",
+      "train",
+      "airplane",
+      "rocket",
+      "submarine",
+      "elevator"
+    ],
+    "Machines & Engines": [
+      "lever",
+      "pulley",
+      "gear",
+      "steam engine",
+      "turbine",
+      "generator",
+      "motor",
+      "pump",
+      "loom",
+      "printing press"
+    ],
+    "Communication & Record-Keeping": [
+      "paper",
+      "pen",
+      "book",
+      "map",
+      "clock",
+      "telephone",
+      "radio",
+      "television",
+      "camera",
+      "computer",
+      "smartphone",
+      "satellite"
+    ],
+    "Energy & Electricity": [
+      "battery",
+      "light bulb",
+      "wire",
+      "solar panel",
+      "nuclear reactor",
+      "power line"
+    ],
+    "Medicine & Science": [
+      "scalpel",
+      "syringe",
+      "stethoscope",
+      "X-ray machine",
+      "thermometer",
+      "prosthetic limb",
+      "test tube",
+      "particle accelerator"
+    ],
+    "Weapons & Defense": [
+      "spear",
+      "bow",
+      "sword",
+      "gun",
+      "cannon",
+      "armor",
+      "missile",
+      "bomb"
+    ],
+    "Food & Agriculture": [
+      "oven",
+      "grill",
+      "refrigerator",
+      "can",
+      "fence",
+      "irrigation channel",
+      "tractor",
+      "combine harvester"
+    ],
+    "Art, Music & Play": [
+      "drum",
+      "flute",
+      "guitar",
+      "piano",
+      "paintbrush",
+      "statue",
+      "dice",
+      "chess set",
+      "ball",
+      "toy",
+      "video game console"
+    ],
+    "Money & Trade": [
+      "coin",
+      "banknote",
+      "scale",
+      "cash register",
+      "credit card"
+    ],
+    "Materials & Components": [
+      "brick",
+      "concrete",
+      "glass",
+      "steel",
+      "plastic",
+      "rubber",
+      "nail",
+      "screw",
+      "rope",
+      "fabric"
+    ],
+    "Modern & Digital Hardware": [
+      "microchip",
+      "hard drive",
+      "router",
+      "robot",
+      "drone",
+      "3D printer",
+      "VR headset"
+    ]
+  },
+  "planned_sets": [
+    {
+      "id": "city_environment",
+      "category": "environments",
+      "status": "partially_covered_by_import_workflow",
+      "targets": [
+        "street/building modular kits",
+        "interiors",
+        "terrain",
+        "vegetation",
+        "street furniture",
+        "roads and sidewalks"
+      ]
+    },
+    {
+      "id": "vehicles_expansion",
+      "category": "vehicles",
+      "status": "partially_covered_by_import_workflow",
+      "targets": [
+        "motorcycles",
+        "vans",
+        "buses",
+        "trucks",
+        "bicycles",
+        "boats",
+        "trains",
+        "aircraft"
+      ]
+    },
+    {
+      "id": "human_characters",
+      "category": "characters.humans",
+      "status": "partially_covered_by_import_workflow",
+      "targets": [
+        "realistic rigged civilians",
+        "workers",
+        "shop staff",
+        "police",
+        "emergency responders",
+        "varied clothing"
+      ]
+    },
+    {
+      "id": "household_props",
+      "category": "props.household",
+      "status": "partially_covered_by_import_workflow",
+      "targets": [
+        "furniture",
+        "kitchenware",
+        "containers",
+        "electronics",
+        "clothing",
+        "tools",
+        "medical",
+        "industrial",
+        "recreation"
+      ]
+    },
+    {
+      "id": "machines_and_infrastructure",
+      "category": "props.machines",
+      "status": "partially_covered_by_import_workflow",
+      "targets": [
+        "engines",
+        "generators",
+        "power systems",
+        "construction equipment",
+        "communications",
+        "digital hardware"
+      ]
+    }
+  ]
+}

@@ -2,11 +2,11 @@ name: Build PROJECT OVERDRIVE Android APK
 
 concurrency:
   group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/world-asset-imports]
   workflow_dispatch:
 
 permissions:

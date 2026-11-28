@@ -35,6 +35,9 @@ var _head: MeshInstance3D
 var _procedural_visual_root: Node3D
 var _ragdoll_simulator: PhysicalBoneSimulator3D
 var _last_impact_position := Vector3.ZERO
+var _walk_phase := 0.0
+var _legs: Array[Node3D] = []
+var _arms: Array[Node3D] = []
 
 func _ready() -> void:
 	add_to_group("pedestrians")
@@ -49,6 +52,8 @@ func _ready() -> void:
 	_play_clip(idle_clip)
 
 func _physics_process(delta: float) -> void:
+	_walk_phase += delta * 7.2
+	_update_procedural_gait()
 	if is_dead:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed * 5.0 * delta)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed * 5.0 * delta)
@@ -220,29 +225,103 @@ func _build_person() -> void:
 	_procedural_visual_root.name = "ProceduralPedestrianVisual"
 	add_child(_procedural_visual_root)
 	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = [Color("#547b9a"), Color("#8b5c48"), Color("#657b55"), Color("#765d88")][randi() % 4]
-	_torso = MeshInstance3D.new()
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.28
-	torso_mesh.height = 1.0
-	_torso.mesh = torso_mesh
-	_torso.position.y = 0.95
-	_torso.material_override = shirt
+	shirt.albedo_color = [Color("#547b9a"),Color("#8b5c48"),Color("#657b55"),Color("#765d88"),Color("#9b9c70"),Color("#353f52")][randi()%6]
+	shirt.roughness=0.78
+	var pants_mat:=StandardMaterial3D.new()
+	pants_mat.albedo_color=[Color("#293542"),Color("#45474a"),Color("#5c4939"),Color("#354d42")][randi()%4]
+	var shoe_mat:=StandardMaterial3D.new()
+	shoe_mat.albedo_color=Color("#242529")
+	var skin:=StandardMaterial3D.new()
+	skin.albedo_color=[Color("#f0c9a5"),Color("#d9a883"),Color("#bd8c6b"),Color("#946348"),Color("#6f4b36")][randi()%5]
+	var hair_mat:=StandardMaterial3D.new()
+	hair_mat.albedo_color=[Color("#1c1b1a"),Color("#463127"),Color("#6b4c2f"),Color("#a17a4a")][randi()%4]
+	_torso=MeshInstance3D.new()
+	var torso_mesh:=CapsuleMesh.new()
+	torso_mesh.radius=0.28
+	torso_mesh.height=1.0
+	_torso.mesh=torso_mesh
+	_torso.position.y=0.98
+	_torso.material_override=shirt
 	_procedural_visual_root.add_child(_torso)
-	_head = MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.19
-	head_mesh.height = 0.38
-	_head.mesh = head_mesh
-	_head.position.y = 1.62
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#bd8c6b")
-	_head.material_override = skin
+	_head=MeshInstance3D.new()
+	var head_mesh:=SphereMesh.new()
+	head_mesh.radius=0.19
+	head_mesh.height=0.38
+	_head.mesh=head_mesh
+	_head.position.y=1.62
+	_head.material_override=skin
 	_procedural_visual_root.add_child(_head)
-	var collision := CollisionShape3D.new()
-	var shape := CapsuleShape3D.new()
-	shape.radius = 0.28
-	shape.height = 1.8
-	collision.shape = shape
-	collision.position.y = 0.9
+	var hair:=MeshInstance3D.new()
+	var hair_mesh:=SphereMesh.new()
+	hair_mesh.radius=0.205
+	hair_mesh.height=0.18
+	hair.mesh=hair_mesh
+	hair.position.y=1.80
+	hair.material_override=hair_mat
+	_procedural_visual_root.add_child(hair)
+	for side in [-1.0,1.0]:
+		var leg:=Node3D.new()
+		leg.name="Leg_L" if side<0 else "Leg_R"
+		leg.position=Vector3(side*0.14,0.58,0.0)
+		_procedural_visual_root.add_child(leg)
+		var leg_mesh:=MeshInstance3D.new()
+		var leg_box:=BoxMesh.new()
+		leg_box.size=Vector3(0.19,0.58,0.22)
+		leg_mesh.mesh=leg_box
+		leg_mesh.position.y=-0.25
+		leg_mesh.material_override=pants_mat
+		leg.add_child(leg_mesh)
+		var shoe:=MeshInstance3D.new()
+		var shoe_box:=BoxMesh.new()
+		shoe_box.size=Vector3(0.23,0.13,0.34)
+		shoe.mesh=shoe_box
+		shoe.position=Vector3(0,-0.55,-0.05)
+		shoe.material_override=shoe_mat
+		leg.add_child(shoe)
+		_legs.append(leg)
+		var arm:=Node3D.new()
+		arm.name="Arm_L" if side<0 else "Arm_R"
+		arm.position=Vector3(side*0.34,1.20,0)
+		_procedural_visual_root.add_child(arm)
+		var sleeve:=MeshInstance3D.new()
+		var sleeve_mesh:=CapsuleMesh.new()
+		sleeve_mesh.radius=0.12
+		sleeve_mesh.height=0.54
+		sleeve.mesh=sleeve_mesh
+		sleeve.position.y=-0.25
+		sleeve.material_override=shirt
+		arm.add_child(sleeve)
+		var hand:=MeshInstance3D.new()
+		var hand_mesh:=SphereMesh.new()
+		hand_mesh.radius=0.09
+		hand.mesh=hand_mesh
+		hand.position.y=-0.54
+		hand.material_override=skin
+		arm.add_child(hand)
+		_arms.append(arm)
+	# Random backpack creates a recognizable silhouette for some pedestrians.
+	if randi()%5==0:
+		var bag:=MeshInstance3D.new()
+		var bag_mesh:=BoxMesh.new()
+		bag_mesh.size=Vector3(0.42,0.55,0.22)
+		bag.mesh=bag_mesh
+		bag.position=Vector3(0,1.05,0.30)
+		bag.material_override=pants_mat
+		_procedural_visual_root.add_child(bag)
+	var collision:=CollisionShape3D.new()
+	var shape:=CapsuleShape3D.new()
+	shape.radius=0.28
+	shape.height=1.8
+	collision.shape=shape
+	collision.position.y=0.9
 	add_child(collision)
+
+func _update_procedural_gait() -> void:
+	if _procedural_visual_root==null or _rigged_root!=null or is_dead:
+		return
+	var moving:=absf(velocity.x)+absf(velocity.z)>0.1 and _reaction_lock<=0.0
+	var stride:=sin(_walk_phase)*0.45 if moving else 0.0
+	for i in range(_legs.size()):
+		_legs[i].rotation.x=stride if i==0 else -stride
+	for i in range(_arms.size()):
+		_arms[i].rotation.x=-stride if i==0 else stride

@@ -25,6 +25,9 @@ var outfit_name := "Streetwear"
 var mobile_move := Vector2.ZERO
 var mobile_sprinting := false
 var mobile_jump_requested := false
+var mobile_crouching := false
+var mobile_prone := false
+var mobile_aiming := false
 var mobile_look_sensitivity := 0.004
 var details_root: Node3D
 var current_vehicle: OverdriveVehicle
@@ -59,12 +62,31 @@ func _add_mobile_controls() -> void:
 	get_tree().root.call_deferred("add_child", controls)
 	controls.move_changed.connect(func(value: Vector2): mobile_move = value)
 	controls.look_changed.connect(_on_mobile_look)
+	controls.sensitivity_changed.connect(func(value: float): mobile_look_sensitivity = value)
+	mobile_look_sensitivity = controls.look_sensitivity
 	controls.jump_pressed.connect(func(): mobile_jump_requested = true)
 	controls.camera_pressed.connect(toggle_camera)
 	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
 	controls.interact_pressed.connect(_try_interact)
 	controls.shoot_pressed.connect(fire_weapon)
+	controls.aim_changed.connect(func(enabled: bool): mobile_aiming = enabled)
+	controls.crouch_pressed.connect(_toggle_crouch)
+	controls.prone_pressed.connect(_toggle_prone)
+	controls.reload_pressed.connect(_reload_weapon)
 	controls.call_deferred("set_weapon_available", not equipped_weapon.is_empty())
+
+func _toggle_crouch() -> void:
+	mobile_crouching = not mobile_crouching
+	if mobile_crouching: mobile_prone = false
+	show_interaction_message("Crouching" if mobile_crouching else "Standing")
+
+func _toggle_prone() -> void:
+	mobile_prone = not mobile_prone
+	mobile_crouching = false
+	show_interaction_message("Prone" if mobile_prone else "Standing")
+
+func _reload_weapon() -> void:
+	show_interaction_message("Reloading" if not equipped_weapon.is_empty() else "No weapon equipped")
 
 func _on_mobile_look(delta: Vector2) -> void:
 	if current_vehicle != null and current_vehicle.driver == self:
@@ -544,8 +566,12 @@ func _physics_process(delta: float) -> void:
 	if mobile_move.length() > 0.08:
 		input_dir = mobile_move
 	var direction := (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+	if mobile_prone: direction *= 0.55
 	var keyboard_sprint := Input.is_key_pressed(KEY_SHIFT)
 	var target_speed := sprint_speed if keyboard_sprint or mobile_sprinting else walk_speed
+	if mobile_crouching: target_speed *= 0.55
+	if mobile_prone: target_speed *= 0.28
+	if mobile_aiming: target_speed *= 0.78
 	if direction:
 		velocity.x = direction.x * target_speed
 		velocity.z = direction.z * target_speed
