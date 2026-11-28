@@ -1,0 +1,47 @@
+# Rigged Character and Animal Animation Pipeline
+
+This is an additive integration layer for PROJECT OVERDRIVE. It does not replace the current procedural character or pet models. Existing gameplay remains functional until a curated, licensed GLB is imported and explicitly assigned to a scene.
+
+## New runtime adapter
+
+`scripts/rigged_visual.gd` defines `OverdriveRiggedVisual`, a Node3D child for imported GLB visuals. Attach it below a character or animal visual root and point `animation_player_path` at the imported AnimationPlayer. Configure the clip-name exports to match the imported file.
+
+Supported semantic actions:
+- Locomotion: `idle`, `walk`, `run`
+- Optional actions: `sit`, `pet`, `play`
+- Arbitrary clips: `play_named(animation_name, playback_rate)`
+
+The adapter safely ignores unconfigured or missing clips. It does not assume every source rig shares a skeleton. It deliberately leaves movement, collision, navigation, pet ownership, and interaction logic in the existing gameplay controllers.
+
+## Import workflow (Godot 4.3+, Compatibility renderer)
+
+1. Select an individual source asset and verify its original asset page, author, license, attribution, and commercial-use rights. Dataset-level metadata is not sufficient for mixed-license collections.
+2. Download only that asset and its required textures/animation files. Never clone a whole multi-gigabyte dataset into the game.
+3. Prefer binary GLB. Import the model into Godot and inspect scale, forward axis, skeleton hierarchy, skin weights, materials, texture dimensions, and animation names.
+4. Keep one canonical skeleton per compatible character family. Retarget clips in Blender or another trusted DCC tool when source skeletons differ; do not assume matching joint names guarantee matching rest poses.
+5. Use GLB import options and Blender to reduce mesh complexity, remove unused bones, generate LODs, bake materials where appropriate, and compress textures for Android. Test ETC2/ASTC on the actual target device.
+6. Attach `rigged_visual.gd` to a Node3D containing the imported model and AnimationPlayer. Set the exported clip names exactly as they appear in the AnimationPlayer.
+7. Keep the existing procedural visual as a fallback until the imported scene has passed a Godot editor import, desktop run, Android export, and physical-device test.
+8. Record the exact source asset ID, source URL, license, attribution text, modifications, and conversion steps in `assets/attribution/DATASET_CREDITS.md` before shipping.
+
+## First asset batch
+
+Start with a very small test pack:
+- One humanoid rig with idle, walk, run, sit, and one gesture.
+- One dog rig with idle, walk/run, sit, and play.
+- One cat rig with idle, walk/run, sit, and a rest/lie-down clip.
+
+Do not include animal assets from UniML3D merely because animal motion captions exist: the dataset description notes that the Truebones animal motion files are not distributed in that dataset. Source animal models and clips separately and verify the Truebones license before use.
+
+## Mobile budgets and runtime rules
+
+- Use shared AnimationLibrary clips for compatible skeletons instead of duplicating animation data per NPC.
+- Limit simultaneously animated distant NPCs; use low-frequency updates or idle poses at distance.
+- Use simple collision proxies, not per-bone physics, for ordinary pedestrians and pets.
+- Load visuals with their streamed city chunk and release them when that chunk unloads.
+- Keep source archives and high-resolution authoring files outside the APK.
+- Avoid untrusted pickle, executable, HTML, and JavaScript payloads. Import reviewed mesh/animation assets only.
+
+## Current limitations
+
+No third-party GLB assets are bundled by this change. No dataset has been downloaded, no external asset license has been cleared, and the adapter is not yet wired into the player, pedestrian, or animal scene instances. It is a safe, reusable runtime foundation for the first curated import.
