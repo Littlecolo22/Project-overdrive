@@ -64,7 +64,7 @@ func _add_mobile_controls() -> void:
 	controls.sprint_changed.connect(func(enabled: bool): mobile_sprinting = enabled)
 	controls.interact_pressed.connect(_try_interact)
 	controls.shoot_pressed.connect(fire_weapon)
-	controls.set_weapon_available(not equipped_weapon.is_empty())
+	controls.call_deferred("set_weapon_available", not equipped_weapon.is_empty())
 
 func _on_mobile_look(delta: Vector2) -> void:
 	if current_vehicle != null and current_vehicle.driver == self:
