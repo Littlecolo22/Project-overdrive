@@ -43,10 +43,13 @@ func _ready() -> void:
 	_load_progress()
 	_restore_saved_pets()
 	_apply_camera_visibility()
-	if not OS.has_feature("mobile"):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	else:
+	if _is_touch_platform():
 		_add_mobile_controls()
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _is_touch_platform() -> bool:
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 func _add_mobile_controls() -> void:
 	var controls: OverdriveMobileControls = MOBILE_CONTROLS.new()
