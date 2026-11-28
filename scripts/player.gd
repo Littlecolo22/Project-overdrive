@@ -229,6 +229,8 @@ func _find_nearest_interactable() -> Node3D:
 	return nearest
 
 func _try_interact() -> void:
+	if is_in_elevator:
+		return
 	if is_sitting or is_lying:
 		stand_up()
 		return
