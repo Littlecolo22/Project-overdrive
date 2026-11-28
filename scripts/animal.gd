@@ -9,6 +9,7 @@ var is_tamed := false
 var has_been_petted := false
 var is_staying := false
 var is_sitting_pet := false
+var is_playing := false
 var command_index := -1
 var pet_owner: Node3D
 var home_position := Vector3.ZERO
@@ -47,23 +48,32 @@ func interact(actor: Node) -> void:
 		return
 	if is_tamed:
 		if actor == pet_owner:
-			command_index = (command_index + 1) % 3
+			command_index = (command_index + 1) % 4
 			match command_index:
 				0:
 					is_staying = false
 					is_sitting_pet = false
+					is_playing = false
 					if actor.has_method("show_interaction_message"):
 						actor.show_interaction_message(pet_name + ": Come with me")
 				1:
 					is_staying = true
 					is_sitting_pet = false
+					is_playing = false
 					if actor.has_method("show_interaction_message"):
 						actor.show_interaction_message(pet_name + ": Stay here")
 				2:
 					is_staying = true
 					is_sitting_pet = true
+					is_playing = false
 					if actor.has_method("show_interaction_message"):
 						actor.show_interaction_message(pet_name + ": Sit")
+				3:
+					is_staying = false
+					is_sitting_pet = false
+					is_playing = true
+					if actor.has_method("show_interaction_message"):
+						actor.show_interaction_message(pet_name + " wants to play")
 			_play_reaction()
 		return
 	if not has_been_petted:
@@ -109,7 +119,9 @@ func _process(delta: float) -> void:
 func _follow_owner(delta: float) -> void:
 	var height := 1.65 if species == "bird" else 0.0
 	var side := 1.5 if species != "bird" else 1.1
-	var follow_target := pet_owner.global_position + pet_owner.global_transform.basis * Vector3(side, height, 2.0)
+	var play_bounce := sin(animation_clock * 5.0) * 0.8 if is_playing and species != "bird" else 0.0
+	var play_side := sin(animation_clock * 2.5) * 1.4 if is_playing else 0.0
+	var follow_target := pet_owner.global_position + pet_owner.global_transform.basis * Vector3(side + play_side, height + absf(play_bounce) * 0.18, 2.0)
 	var distance := global_position.distance_to(follow_target)
 	if distance > 18.0:
 		global_position = follow_target
@@ -145,10 +157,11 @@ func _animate_body() -> void:
 	if body_root:
 		body_root.position.y = 0.08 + sin(animation_clock * (12.0 if species == "dog" else 8.0)) * (0.035 if not is_tamed else 0.02)
 	if body_root:
-		var target_pose := -0.32 if is_sitting_pet and species != "bird" else 0.0
+		var target_pose := -0.32 if is_sitting_pet and species != "bird" else (sin(animation_clock * 9.0) * 0.08 if is_playing else 0.0)
 		body_root.rotation.x = lerpf(body_root.rotation.x, target_pose, 0.12)
 	if tail:
 		tail.rotation.x = sin(animation_clock * 5.0) * 0.25
+		tail.rotation.z = sin(animation_clock * (10.0 if is_playing else 4.0)) * (0.58 if species == "dog" else 0.3)
 	for index in range(wings.size()):
 		wings[index].rotation.z = sin(animation_clock * 15.0) * 0.55 * (1.0 if index == 0 else -1.0)
 
