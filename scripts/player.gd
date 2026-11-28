@@ -30,6 +30,7 @@ var is_lying := false
 var cash_balance := 0
 var inventory: Array[String] = []
 var pets: Array[Dictionary] = []
+var pet_food_count := 5
 var equipped_weapon := ""
 var interaction_label: Label3D
 var mobile_controls_ref: OverdriveMobileControls
@@ -377,6 +378,7 @@ func _load_progress() -> void:
 		if not inventory.has(item_name):
 			inventory.append(item_name)
 	equipped_weapon = str(config.get_value("progress", "equipped_weapon", ""))
+	pet_food_count = maxi(0, int(config.get_value("progress", "pet_food", 5)))
 	pets.clear()
 	for saved_pet in config.get_value("progress", "pets", []):
 		if saved_pet is Dictionary:
@@ -390,9 +392,31 @@ func _save_progress() -> void:
 	config.set_value("progress", "inventory", inventory)
 	config.set_value("progress", "equipped_weapon", equipped_weapon)
 	config.set_value("progress", "pets", pets)
+	config.set_value("progress", "pet_food", pet_food_count)
 	var error := config.save("user://progress.cfg")
 	if error != OK:
 		push_warning("Could not save player progress: %s" % error_string(error))
+
+func save_progress() -> void:
+	_save_progress()
+
+func feed_pet(animal: Node) -> void:
+	if pet_food_count <= 0:
+		show_interaction_message("No pet food. Visit a pet shop")
+		return
+	pet_food_count -= 1
+	if animal != null:
+		animal.set("hunger", minf(100.0, float(animal.get("hunger")) + 45.0))
+		animal.set("happiness", minf(100.0, float(animal.get("happiness")) + 12.0))
+		if animal.has_method("play_reaction"):
+			animal.call("play_reaction")
+	_save_progress()
+	show_interaction_message("Pet fed. Food left: %d" % pet_food_count)
+
+func add_pet_food(amount: int) -> void:
+	pet_food_count += maxi(0, amount)
+	_save_progress()
+	show_interaction_message("Pet food: %d" % pet_food_count)
 
 func add_pet(species: String, preferred_name: String) -> String:
 	var assigned_name := preferred_name
@@ -400,7 +424,7 @@ func add_pet(species: String, preferred_name: String) -> String:
 	while _has_pet_name(assigned_name):
 		assigned_name = preferred_name + " " + str(suffix)
 		suffix += 1
-	pets.append({"species": species, "name": assigned_name})
+	pets.append({"species": species, "name": assigned_name, "hunger": 100.0, "happiness": 75.0})
 	_save_progress()
 	return assigned_name
 
@@ -416,6 +440,8 @@ func _restore_saved_pets() -> void:
 		var pet := ANIMAL_SCRIPT.new() as Node3D
 		pet.set("species", str(pet_data.get("species", "dog")))
 		pet.set("pet_name", str(pet_data.get("name", "Buddy")))
+		pet.set("hunger", float(pet_data.get("hunger", 100.0)))
+		pet.set("happiness", float(pet_data.get("happiness", 75.0)))
 		pet.position = Vector3(1.5 + float(index % 3) * 0.8, 0.0, 1.8 + float(index / 3) * 0.8)
 		add_child(pet)
 		pet.call_deferred("set_tamed", self)
