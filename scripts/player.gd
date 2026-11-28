@@ -155,6 +155,23 @@ func _build_character_details(skin: String, hairstyle: String, hair_color: Strin
 		details_root.add_child(shoe)
 
 
+func _find_nearest_interactable() -> Node3D:
+	var nearest: Node3D
+	var nearest_distance := 4.0
+	for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
+		if candidate is OverdriveVehicle and candidate.driver == null:
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < nearest_distance:
+				nearest = candidate
+				nearest_distance = distance
+	for candidate in get_tree().get_nodes_in_group("world_interactable"):
+		if candidate is Node3D and candidate.has_method("interact"):
+			var distance := global_position.distance_to(candidate.global_position)
+			if distance < nearest_distance:
+				nearest = candidate
+				nearest_distance = distance
+	return nearest
+
 func _try_interact() -> void:
 	if is_sitting:
 		stand_up()
@@ -162,28 +179,31 @@ func _try_interact() -> void:
 	if current_vehicle != null:
 		current_vehicle.exit_vehicle()
 		return
-	var nearest: OverdriveVehicle
-	var nearest_distance := 4.0
-	for candidate in get_tree().get_nodes_in_group("drivable_vehicle"):
-		if candidate is OverdriveVehicle:
-			var distance := global_position.distance_to(candidate.global_position)
-			if distance < nearest_distance and candidate.driver == null:
-				nearest = candidate
-				nearest_distance = distance
-	if nearest != null:
-		current_vehicle = nearest
-		nearest.enter(self)
+	var target := _find_nearest_interactable()
+	if target is OverdriveVehicle:
+		var vehicle := target as OverdriveVehicle
+		current_vehicle = vehicle
+		vehicle.enter(self)
+	elif target != null and target.has_method("interact"):
+		target.interact(self)
+
+func _process(delta: float) -> void:
+	interaction_scan_timer -= delta
+	if interaction_scan_timer > 0.0 or mobile_controls_ref == null:
 		return
-	var nearest_object: Node3D
-	var object_distance := 3.2
-	for candidate in get_tree().get_nodes_in_group("world_interactable"):
-		if candidate is Node3D and candidate.has_method("interact"):
-			var distance := global_position.distance_to(candidate.global_position)
-			if distance < object_distance:
-				nearest_object = candidate
-				object_distance = distance
-	if nearest_object != null:
-		nearest_object.interact(self)
+	interaction_scan_timer = 0.18
+	var caption := "INTERACT"
+	if is_sitting:
+		caption = "STAND"
+	elif current_vehicle != null:
+		caption = "EXIT VEHICLE"
+	else:
+		var target := _find_nearest_interactable()
+		if target is OverdriveVehicle:
+			caption = "ENTER VEHICLE"
+		elif target != null and target.has_method("get_prompt"):
+			caption = str(target.get_prompt()).to_upper()
+	mobile_controls_ref.set_interaction_prompt(caption)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
