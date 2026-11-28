@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Install Binaryen so the exported Godot WebAssembly stays below Cloudflare Pages' 25 MiB file limit.
+apt-get update -qq
+apt-get install -y -qq binaryen
+
+GODOT_VERSION="4.3"
+TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+mkdir -p /tmp/godot "$TEMPLATE_DIR"
+
+curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip" -o /tmp/godot/godot.zip
+unzip -oq /tmp/godot/godot.zip -d /tmp/godot
+curl -L --fail --retry 3 "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" -o /tmp/godot/templates.tpz
+unzip -oq /tmp/godot/templates.tpz -d /tmp/godot/templates
+cp -a /tmp/godot/templates/templates/. "$TEMPLATE_DIR/"
+
+GODOT="/tmp/godot/Godot_v4.3-stable_linux.x86_64"
+chmod +x "$GODOT"
+
+# Import and parse all project scripts before exporting.
+"$GODOT" --headless --editor --path . --quit
+
+mkdir -p build/web
+"$GODOT" --headless --path . --export-release "Web" build/web/index.html
+test -s build/web/index.html
+test -s build/web/index.wasm
+
+# Optimize the engine binary. Pages rejects any individual asset larger than 25 MiB.
+wasm-opt -Oz --strip-debug --strip-producers build/web/index.wasm -o /tmp/index.optimized.wasm
+mv /tmp/index.optimized.wasm build/web/index.wasm
+WASM_BYTES=$(stat -c%s build/web/index.wasm)
+echo "Optimized WebAssembly size: $WASM_BYTES bytes"
+if [ "$WASM_BYTES" -gt 26214400 ]; then
+  echo "ERROR: optimized index.wasm still exceeds Cloudflare Pages' 25 MiB limit."
+  exit 1
+fi
