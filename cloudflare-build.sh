@@ -29,7 +29,7 @@ test -s build/web/index.html
 test -s build/web/index.wasm
 
 # Optimize the engine binary. Pages rejects any individual asset larger than 25 MiB.
-node "$WASM_OPT_JS" -Oz --enable-bulk-memory-opt --enable-bulk-memory --strip-debug --strip-producers build/web/index.wasm -o /tmp/index.optimized.wasm
+node "$WASM_OPT_JS" -Oz --enable-bulk-memory-opt --enable-bulk-memory --enable-exception-handling --strip-debug --strip-producers build/web/index.wasm -o /tmp/index.optimized.wasm
 mv /tmp/index.optimized.wasm build/web/index.wasm
 WASM_BYTES=$(stat -c%s build/web/index.wasm)
 echo "Optimized WebAssembly size: $WASM_BYTES bytes"
