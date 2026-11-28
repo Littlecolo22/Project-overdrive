@@ -5,6 +5,10 @@ class_name OverdrivePedestrian
 @export var patrol_distance := 12.0
 @export var patrol_axis := Vector3(1, 0, 0)
 
+const CHARACTER_ROOT := "res://assets/characters/maya_office/models/"
+const FEMALE_MODELS := ["Female_Adult_01.glb", "Female_Adult_03.glb"]
+const MALE_MODELS := ["Male_Adult_01.glb", "Male_Adult_03.glb"]
+
 var origin := Vector3.ZERO
 var normalized_axis := Vector3.RIGHT
 var direction := 1.0
@@ -80,7 +84,7 @@ func _recover_or_respawn() -> void:
 	velocity = Vector3.ZERO
 	visual_root.visible = true
 	visual_root.rotation = Vector3.ZERO
-	visual_root.position = Vector3(0, 0.9, 0)
+	visual_root.position = Vector3.ZERO
 	if collision_shape:
 		collision_shape.set_deferred("disabled", false)
 	if not is_in_group("pedestrians"):
@@ -89,46 +93,24 @@ func _recover_or_respawn() -> void:
 func _build_person() -> void:
 	visual_root = Node3D.new()
 	visual_root.name = "PedestrianVisual"
-	visual_root.position.y = 0.9
 	add_child(visual_root)
-	var shirt := StandardMaterial3D.new()
-	shirt.albedo_color = [Color("#547b9a"), Color("#8b5c48"), Color("#657b55"), Color("#765d88")][randi() % 4]
-	var torso := MeshInstance3D.new()
-	var torso_mesh := CapsuleMesh.new()
-	torso_mesh.radius = 0.28
-	torso_mesh.height = 1.0
-	torso.mesh = torso_mesh
-	torso.position.y = 0.05
-	torso.material_override = shirt
-	visual_root.add_child(torso)
-	var head := MeshInstance3D.new()
-	var head_mesh := SphereMesh.new()
-	head_mesh.radius = 0.19
-	head_mesh.height = 0.38
-	head.mesh = head_mesh
-	head.position.y = 0.72
-	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color("#bd8c6b")
-	head.material_override = skin
-	visual_root.add_child(head)
-	for side in [-1.0, 1.0]:
-		var arm := MeshInstance3D.new()
-		var arm_mesh := CapsuleMesh.new()
-		arm_mesh.radius = 0.09
-		arm_mesh.height = 0.68
-		arm.mesh = arm_mesh
-		arm.position = Vector3(side * 0.34, 0.08, 0)
-		arm.rotation.z = side * -0.12
-		arm.material_override = shirt
-		visual_root.add_child(arm)
-		var leg := MeshInstance3D.new()
-		var leg_mesh := CapsuleMesh.new()
-		leg_mesh.radius = 0.11
-		leg_mesh.height = 0.72
-		leg.mesh = leg_mesh
-		leg.position = Vector3(side * 0.14, -0.56, 0)
-		leg.material_override = shirt
-		visual_root.add_child(leg)
+	var female := randf() < 0.48
+	var choices: Array = FEMALE_MODELS if female else MALE_MODELS
+	var model_file: String = String(choices[randi() % choices.size()])
+	var model_resource := load(CHARACTER_ROOT + model_file)
+	if model_resource is PackedScene:
+		var model := (model_resource as PackedScene).instantiate()
+		model.name = "MayaOfficePedestrian_" + model_file.get_basename()
+		visual_root.add_child(model)
+	else:
+		push_warning("Maya's Office pedestrian model could not be loaded: " + model_file)
+		var fallback := MeshInstance3D.new()
+		var fallback_mesh := CapsuleMesh.new()
+		fallback_mesh.radius = 0.28
+		fallback_mesh.height = 1.0
+		fallback.mesh = fallback_mesh
+		fallback.position.y = 0.9
+		visual_root.add_child(fallback)
 	collision_shape = CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.28
