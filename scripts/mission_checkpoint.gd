@@ -24,7 +24,7 @@ func _process(delta: float) -> void:
 		marker.scale = Vector3.ONE * (1.0 + sin(pulse_time * 2.2) * 0.035)
 
 func _on_body_entered(body: Node3D) -> void:
-	if completed or not body is OverdriveVehicle:
+	if completed or not (body is OverdriveVehicle):
 		return
 	completed = true
 	status_label.text = "MISSION COMPLETE  |  FIRST DRIVE"
