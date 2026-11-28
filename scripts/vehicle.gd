@@ -90,6 +90,21 @@ func _build_car_details(paint: Material, glass: Material, rubber: Material) -> v
 	_add_box_detail("Hood",Vector3(0,0.98,-1.40),Vector3(1.76,0.07,1.18),paint)
 	_add_box_detail("Roof",Vector3(0,1.72,0.24),Vector3(1.66,0.10,1.36),paint)
 	_add_box_detail("RoofRackCrossbar",Vector3(0,1.81,0.18),Vector3(1.40,0.05,0.08),chrome)
+	# Original exterior finishing pieces: lower side skirts, indicators, plates and exhausts.
+	_add_box_detail("FrontLowerValance",Vector3(0,0.34,-2.12),Vector3(1.72,0.12,0.12),rubber)
+	_add_box_detail("RearLowerValance",Vector3(0,0.34,2.12),Vector3(1.72,0.12,0.12),rubber)
+	_add_box_detail("FrontLicensePlate",Vector3(0,0.55,-2.245),Vector3(0.48,0.15,0.025),chrome)
+	_add_box_detail("RearLicensePlate",Vector3(0,0.55,2.245),Vector3(0.48,0.15,0.025),chrome)
+	for side in [-1.0,1.0]:
+		_add_box_detail("SideSkirt",Vector3(side*1.04,0.40,0.05),Vector3(0.12,0.16,2.05),rubber)
+		_add_box_detail("FrontTurnSignal",Vector3(side*0.91,0.76,-2.105),Vector3(0.13,0.09,0.045),headlight)
+		_add_box_detail("RearReflector",Vector3(side*0.91,0.48,2.105),Vector3(0.14,0.08,0.045),tail)
+		_add_box_detail("WheelArchFront",Vector3(side*1.12,0.48,-1.35),Vector3(0.07,0.48,0.90),rubber)
+		_add_box_detail("WheelArchRear",Vector3(side*1.12,0.48,1.35),Vector3(0.07,0.48,0.90),rubber)
+	_add_box_detail("ExhaustTipLeft",Vector3(-0.62,0.34,2.22),Vector3(0.18,0.10,0.12),chrome)
+	_add_box_detail("ExhaustTipRight",Vector3(0.62,0.34,2.22),Vector3(0.18,0.10,0.12),chrome)
+	_add_box_detail("WiperLeft",Vector3(-0.34,1.18,-1.06),Vector3(0.58,0.025,0.045),rubber)
+	_add_box_detail("WiperRight",Vector3(0.34,1.18,-1.06),Vector3(0.58,0.025,0.045),rubber)
 
 func _add_box_detail(detail_name: String, local_position: Vector3, dimensions: Vector3, material: Material) -> void:
 	var mesh_instance:=MeshInstance3D.new()
