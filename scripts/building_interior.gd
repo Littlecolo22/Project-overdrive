@@ -68,6 +68,7 @@ func _build_interior() -> void:
 		_add_elevator(floor_index, y, trim_material, glass_material)
 		if residential:
 			_add_bed(floor_index, y, wood_material, wall_material)
+			_add_residential_rooms(floor_index, y, wood_material, wall_material, glass_material)
 		else:
 			_add_furniture(floor_index, y, wood_material, glass_material)
 	_add_trigger("InteriorExit", "exit", building_origin + Vector3(0, 1.0, building_depth * 0.5 - 3.0), outside_position, 0, building_floors)
@@ -89,7 +90,7 @@ func _add_floor_lighting(floor_index: int, floor_y: float) -> void:
 			light.light_energy = 1.25
 			light.omni_range = 19.0
 			light.shadow_enabled = false
-				interior.add_child(light)
+			interior.add_child(light)
 
 func _add_elevator(floor_index: int, floor_y: float, metal: Material, glass: Material) -> void:
 	var x := -building_width * 0.5 + 4.0
@@ -128,6 +129,33 @@ func _add_furniture(floor_index: int, floor_y: float, wood: Material, glass: Mat
 	_solid_box(interior, desk_position, Vector3(5.0, 0.18, 2.0), wood)
 	_visual_box(interior, desk_position + Vector3(0, 0.95, -0.55), Vector3(1.6, 1.0, 0.12), glass)
 	_solid_box(interior, Vector3(8.0, floor_y + 0.5, -7.0), Vector3(5.0, 0.25, 2.0), wood)
+	# Reception counter and a small waiting area make commercial floors read as workplaces.
+	_solid_box(interior, Vector3(-building_width * 0.22, floor_y + 0.62, -building_depth * 0.28), Vector3(8.0, 1.25, 2.0), wood)
+	for seat_index in range(3):
+		var seat_x := -building_width * 0.2 + float(seat_index) * 3.0
+		_solid_box(interior, Vector3(seat_x, floor_y + 0.45, building_depth * 0.28), Vector3(2.2, 0.65, 1.8), glass)
+	_visual_box(interior, Vector3(0, floor_y + 1.6, -building_depth * 0.48), Vector3(5.5, 1.2, 0.08), glass)
+
+func _add_residential_rooms(floor_index: int, floor_y: float, wood: Material, wall: Material, glass: Material) -> void:
+	# Compact kitchen along the rear wall, with a counter, sink and refrigerator.
+	var kitchen_z := -building_depth * 0.5 + 5.0
+	_solid_box(interior, Vector3(-building_width * 0.22, floor_y + 0.55, kitchen_z), Vector3(10.0, 1.1, 2.0), wood)
+	_visual_box(interior, Vector3(-building_width * 0.22, floor_y + 1.13, kitchen_z), Vector3(9.8, 0.08, 1.9), glass)
+	_visual_box(interior, Vector3(-building_width * 0.37, floor_y + 1.5, kitchen_z - 0.3), Vector3(2.2, 1.8, 2.0), wall)
+	_visual_box(interior, Vector3(-building_width * 0.08, floor_y + 1.05, kitchen_z), Vector3(0.8, 0.45, 0.9), _mat(Color("#a9b8bf")))
+	# Bathroom enclosure and recognizable fixtures.
+	var bath_x := building_width * 0.34
+	var bath_z := -building_depth * 0.5 + 8.0
+	_solid_box(interior, Vector3(bath_x, floor_y + 1.45, bath_z), Vector3(9.0, 2.9, 0.22), wall)
+	_solid_box(interior, Vector3(bath_x + 4.4, floor_y + 1.45, bath_z + 3.2), Vector3(0.22, 2.9, 6.4), wall)
+	_solid_box(interior, Vector3(bath_x, floor_y + 0.38, bath_z + 1.8), Vector3(2.4, 0.5, 2.0), glass)
+	_visual_box(interior, Vector3(bath_x + 2.4, floor_y + 0.48, bath_z + 1.0), Vector3(1.1, 0.9, 1.2), _mat(Color("#f0eee8")))
+	_visual_box(interior, Vector3(bath_x + 2.4, floor_y + 1.05, bath_z + 0.45), Vector3(1.0, 0.12, 0.65), glass)
+	# Living-room seating and a low coffee table.
+	var lounge := Vector3(-building_width * 0.12, floor_y + 0.48, building_depth * 0.18)
+	_solid_box(interior, lounge, Vector3(6.5, 0.75, 2.0), wood)
+	_visual_box(interior, lounge + Vector3(0, 0.4, 0), Vector3(6.2, 0.18, 1.8), _mat(Color("#687d89")))
+	_solid_box(interior, lounge + Vector3(0, -0.12, 3.2), Vector3(3.2, 0.18, 1.4), wood)
 
 func _add_trigger(node_name: String, action_name: String, world_position: Vector3, destination: Vector3, floor_index: int, floor_count: int) -> void:
 	var trigger := Area3D.new()
